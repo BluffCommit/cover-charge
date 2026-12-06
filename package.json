@@ -1,0 +1,32 @@
+{
+  "name": "cover-charge",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A bartending and listening game set in Miami Beach, 1984.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sim.json --noEmit",
+    "test": "vitest run",
+    "hygiene": "node tools/hygiene/check-public.ts",
+    "verify": "npm run typecheck && npm run hygiene && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "5.3.1",
+    "pixi.js": "8.23.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
