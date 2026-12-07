@@ -30,3 +30,5 @@
   venue: offshift
   slot: close
   offShift: { relayKnot: relay_a, relayBy: [npc_c] }
+  prefer: { t0: 1984-02-03, t1: 1984-02-01 }
+  circles: false
