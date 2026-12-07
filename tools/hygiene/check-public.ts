@@ -43,6 +43,10 @@ for (const file of files) {
     const text = readFileSync(file, 'utf8');
     if (absPath.test(text)) fail(file, 'absolute machine path');
     if (keyLike.test(text)) fail(file, 'key-shaped string');
+    // Code explains itself; it does not cite private design documents by section.
+    if (/\.(ts|js|mjs|cjs|html|css|glsl)$/i.test(file) && /§|\bstoryboard\b/i.test(text)) {
+      fail(file, 'citation of a private design document (§ or "storyboard")');
+    }
     // Font licences must keep their authors' contact lines verbatim.
     if (!file.startsWith('LICENSES/')) {
       for (const m of text.matchAll(email)) {
