@@ -26,6 +26,7 @@ npc_a: [beat] [After a pause.]
 npc_a: [An opening line, {name}.] #expr:warm #ch:s1
 npc_b: [A reply.] [beat] [More.] #tell:tell_b@more #guarded #expr:warm
 npc_a: [beat] #act:act_a
+#wait:hold:object_a
 #wait:dwell:8
 { test("flag.flag_out_b"):
     npc_a: [The branch line.] #pause:0.5 #voice:cue_a

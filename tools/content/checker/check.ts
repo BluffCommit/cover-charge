@@ -586,8 +586,12 @@ export function checkContent(input: CheckInput): CheckOutput {
         break;
       case 'custom':
         if (t.name === 'wait') {
-          const ok = v === 'serve' || /^build:[a-z][a-z0-9_]*$/.test(v ?? '') || /^dwell:\d+(\.\d+)?$/.test(v ?? '');
-          if (!ok) return bad('expected wait:serve, wait:build:<recipe> or wait:dwell:<seconds>');
+          const ok =
+            v === 'serve' ||
+            /^build:[a-z][a-z0-9_]*$/.test(v ?? '') ||
+            /^dwell:\d+(\.\d+)?$/.test(v ?? '') ||
+            /^hold:[a-z][a-z0-9_]*$/.test(v ?? '');
+          if (!ok) return bad('expected wait:serve, wait:build:<recipe>, wait:dwell:<seconds> or wait:hold:<object>');
           if (v?.startsWith('build:')) skip('recipes in #wait:build (no recipe table read yet)', v.slice(6));
         } else if (t.name === 'tell') {
           const m = /^([a-z][a-z0-9_]*)(?:@(.+))?$/.exec(v ?? '');
