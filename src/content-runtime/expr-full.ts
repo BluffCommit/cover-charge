@@ -97,6 +97,8 @@ export const PATHS: readonly PathDef[] = [
   { segs: ['report', { id: 'thread' }, 'slots'], type: 'num' },
   { segs: ['report', { id: 'thread' }, 'true_slots'], type: 'num' },
   { segs: ['report', { id: 'thread' }, 'to'], type: 'str' },
+  // The anchor value filed in the card's Who slot, or 'none' when the slot was left empty.
+  { segs: ['report', { id: 'thread' }, 'who'], type: 'str' },
   { segs: ['report', { id: 'thread' }, 'acted'], type: 'date', orZero: true },
   { segs: ['report', { id: 'thread' }, 'hit'], type: 'bool' },
   { segs: ['report', { id: 'thread' }, 'week'], type: 'num' },
