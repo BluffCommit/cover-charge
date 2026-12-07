@@ -19,11 +19,11 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected a date, YYYY-M
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const Day = z.enum(DAYS);
 
-export const ANCHOR_KINDS = ['who', 'where', 'when', 'what', 'howmuch'] as const;
+export const ANCHOR_KINDS = ['who', 'where', 'when', 'what', 'howmuch', 'role'] as const;
 export type AnchorKind = (typeof ANCHOR_KINDS)[number];
 const AnchorKind = z.enum(ANCHOR_KINDS);
-/** Card slots: the anchor kinds, plus role (a who with a role) and link (a second who or a seen note). */
-export const SLOT_KINDS = [...ANCHOR_KINDS, 'role', 'link'] as const;
+/** Card slots: the anchor kinds (role is a marked role word), plus link (a second who or a seen note). */
+export const SLOT_KINDS = [...ANCHOR_KINDS, 'link'] as const;
 const SlotKind = z.enum(SLOT_KINDS);
 
 export const AnchorSchema = z.strictObject({
@@ -41,7 +41,9 @@ export const AnchorSchema = z.strictObject({
   steps: z.array(id).optional(),
 });
 
-const TruthValue = z.union([id, z.array(z.strictObject({ when: cond, value: id })).min(1)]);
+// One true value; several, any of which is true; or a value chosen by condition.
+const TruthValue = z.union([id, z.array(id).min(2), z.array(z.strictObject({ when: cond, value: id })).min(1)]);
+const ByCondition = z.union([id, z.array(z.strictObject({ when: cond, value: id })).min(1)]);
 
 export const ThreadSchema = z.strictObject({
   id,
@@ -54,8 +56,8 @@ export const ThreadSchema = z.strictObject({
   window: z.strictObject({ from: isoDate, to: isoDate }),
   supporting: z.partialRecord(SlotKind, z.array(id)).optional(),
   decoy: z.strictObject({ pair: id, side: z.enum(['a', 'b']) }).optional(),
-  onHit: id,
-  onMiss: id.optional(),
+  onHit: ByCondition,
+  onMiss: ByCondition.optional(),
   outcomes: z
     .array(z.strictObject({ id, when: cond, sets: z.array(id).optional(), intervention: id.optional(), filePoints: num.optional() }))
     .optional(),
@@ -127,6 +129,8 @@ export const BARK_BANKS = [
   'rumour',
   'garble_filler',
   'last_call',
+  // Lines played only by echo rows; the composer never draws from it at random.
+  'echo',
 ] as const;
 
 export const BarkSchema = z.strictObject({

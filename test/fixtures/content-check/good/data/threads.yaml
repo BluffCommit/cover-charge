@@ -3,10 +3,10 @@
   handler: handler_a
   file: file_a
   filePoints: 10
-  truth: { who: who_b, when: when_a, howmuch: howmuch_a }
+  truth: { who: who_b, role: role_a, when: when_a, howmuch: howmuch_a, link: [who_c, who_a] }
   supporting: { who: [who_a] }
   window: { from: 1984-01-01, to: 1984-02-01 }
-  onHit: int_a
+  onHit: [ { when: "report.thread_a.acted != 0 and report.thread_a.acted <= 1984-01-20", value: int_a }, { when: "true", value: int_a2 } ]
   outcomes:
     - { id: out_a, when: "report.thread_a.acted != 0 and report.thread_a.acted <= 1984-01-15", sets: [flag_out_a] }
     - { id: out_b, when: "true" }

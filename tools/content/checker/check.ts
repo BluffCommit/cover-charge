@@ -685,9 +685,8 @@ export function checkContent(input: CheckInput): CheckOutput {
       else skip('anchor values (no data/anchors.yaml)', value);
       return;
     }
-    const want = slot === 'role' ? 'who' : slot;
     const a = anchorById.get(value);
-    if (a && slot !== 'link' && a.kind !== want) add(r.src.path, p, 'E-ANCHOR-KIND', `"${value}" is a ${a.kind} value used as ${slot}`);
+    if (a && slot !== 'link' && a.kind !== slot) add(r.src.path, p, 'E-ANCHOR-KIND', `"${value}" is a ${a.kind} value used as ${slot}`);
   };
 
   for (const r of anchors) {
@@ -700,6 +699,7 @@ export function checkContent(input: CheckInput): CheckOutput {
       if (typeof v === 'string') anchorValue(r, v, slot, 'truth', slot);
       else
         v.forEach((alt, i) => {
+          if (typeof alt === 'string') return anchorValue(r, alt, slot, 'truth', slot, i);
           cond(r, alt.when, 'truth', slot, i, 'when');
           anchorValue(r, alt.value, slot, 'truth', slot, i, 'value');
         });
@@ -709,7 +709,12 @@ export function checkContent(input: CheckInput): CheckOutput {
       cond(r, o.when, 'outcomes', i, 'when');
       (o.sets ?? []).forEach((fl, j) => flagRef(r.src.path, pos(r, 'outcomes', i, 'sets', j), fl, 'set'));
     });
-    skip('thread onHit/onMiss/outcome interventions, decoy pairs and files (no table read yet)', r.row.onHit);
+    for (const key of ['onHit', 'onMiss'] as const) {
+      const v = r.row[key];
+      if (Array.isArray(v)) v.forEach((alt, i) => cond(r, alt.when, key, i, 'when'));
+    }
+    const hit = r.row.onHit;
+    skip('thread onHit/onMiss/outcome interventions, decoy pairs and files (no table read yet)', typeof hit === 'string' ? hit : hit.map((h) => h.value).join('|'));
   }
   for (const r of beats as Row<Beat>[]) {
     const b = r.row;

@@ -4,6 +4,7 @@
 - { id: who_a, kind: who, label: Person A, aliases: [A] }
 - { id: who_b, kind: who, label: Person B }
 - { id: who_c, kind: who, label: Person C }
+- { id: role_a, kind: role, label: Role A }
 - { id: howmuch_a, kind: howmuch, label: "1,000", steps: [howmuch_a, howmuch_b] }
 - { id: howmuch_b, kind: howmuch, label: "2,000", steps: [howmuch_a, howmuch_b] }
 - { id: what_a, kind: what, label: Thing A }

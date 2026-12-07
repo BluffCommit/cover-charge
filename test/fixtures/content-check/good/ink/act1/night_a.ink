@@ -41,6 +41,7 @@ npc_a: [beat] #act:act_a
 # kind:fragment
 # once
 npc_b: [Line about] [[who:Person B|who_b]], [on] [[when:Day A|when_a]]. #truth:true #thread:thread_a #tell:look_away
+npc_b: [[who:Person B|who_b]] [is the] [[role:Role A|role_a]]. #truth:true #thread:thread_a
 npc_a: [A line with a hedge] [[neg:not]] [[who:A]]. #truth:true #thread:thread_a
 npc_b: [[howmuch:a thousand|howmuch_a]] [and] [[!who:Person C|who_c]]. #truth:embellished #thread:thread_a
 npc_a: [[what:Thing A|what_a]] [[where:Place B|where_b]] [[when:Date C|when_c]]. #truth:planted #thread:thread_b
