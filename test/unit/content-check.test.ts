@@ -294,6 +294,7 @@ describe('conditions: the full grammar', () => {
       "report.t_a.stamp == 'sure' and report.t_a.true_slots >= 2 and report.t_a.to == 'x' and report.t_a.hit and report.t_a.week == 3",
       'report.t_a.acted != 0 and report.t_a.acted <= 1984-11-12',
       "report.t_a.who == 'none' or report.t_a.who == 'x'",
+      "served.npc_a == 'perfect' or served.npc_a == 'none'",
       'book.count >= 1 and nye.heat_1240 < 60 and mastery_share.thu > 0',
       'ask.a_a.met and normandy and assist.x_a and player.f',
       "shift.t > 10 and shift.front != 'none' and shift.unstarted >= 1 and shift.busy and cue.c_a",

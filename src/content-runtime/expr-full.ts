@@ -72,6 +72,8 @@ export const PATHS: readonly PathDef[] = [
   { segs: ['flag', { id: 'flag' }], type: 'bool' },
   { segs: ['label', { id: 'label' }], type: 'bool' },
   { segs: ['rapport', { id: 'npc' }], type: 'num' },
+  // The grade of the last drink served to this customer tonight ('none' before the first).
+  { segs: ['served', { id: 'npc' }], type: 'str', values: ['perfect', 'good', 'sloppy', 'wrong', 'none'] },
   { segs: ['skill', { oneOf: ['hands', 'mouth', 'eyes'] }], type: 'num' },
   { segs: ['mastery', { id: 'recipe' }], type: 'any' },
   { segs: ['heat'], type: 'num' },
