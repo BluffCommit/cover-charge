@@ -289,6 +289,7 @@ describe('conditions: the full grammar', () => {
       'decision.3 == 1',
       'booking.b_a',
       'thread.t_a.hits >= 2',
+      'thread.t_a.landed >= 1',
       'file.total >= 55 and file.f_a >= 10',
       "report.t_a.stamp == 'sure' and report.t_a.true_slots >= 2 and report.t_a.to == 'x' and report.t_a.hit and report.t_a.week == 3",
       'report.t_a.acted != 0 and report.t_a.acted <= 1984-11-12',

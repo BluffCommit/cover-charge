@@ -89,6 +89,8 @@ export const PATHS: readonly PathDef[] = [
   { segs: ['decision', { int: true }], type: 'any' },
   { segs: ['booking', { id: 'booking' }], type: 'any' },
   { segs: ['thread', { id: 'thread' }, 'hits'], type: 'num' },
+  // Interventions on the thread that have played out on screen (a raid that has happened, not one that is pending).
+  { segs: ['thread', { id: 'thread' }, 'landed'], type: 'num' },
   { segs: ['file', 'total'], type: 'num' },
   { segs: ['file', { id: 'file' }], type: 'num' },
   { segs: ['report', { id: 'thread' }, 'stamp'], type: 'str', values: ['raw', 'weak', 'sure'] },
