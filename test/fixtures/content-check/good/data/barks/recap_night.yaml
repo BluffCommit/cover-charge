@@ -1,0 +1,1 @@
+- { id: recap_a, bank: recap_night, speaker: npc_a, text: "[Last time, {name}.]" }

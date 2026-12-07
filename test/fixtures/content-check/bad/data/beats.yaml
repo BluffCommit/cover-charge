@@ -1,0 +1,30 @@
+- id: beat_a
+  # expect: E-REF-KNOT
+  knot: knot_missing
+  part: act1
+  tag: fixed
+  opens: 1984-01-05
+  latest: 1984-01-05
+  # expect: E-EXPR-SYNTAX
+  gate: "week >= "
+  defaultForm: { none: "[Reason.]" }
+  placement: next_played
+  venue: club
+  slot: moment
+  # expect: E-REF-ECHO
+  echoOwed: [echo_missing]
+  tickets:
+    # expect: E-REF-BARK
+    - { order: bark_missing, at: 45 }
+- id: beat_b
+  knot: talk_a
+  part: act1
+  tag: fixed
+  opens: 1984-01-06
+  latest: 1984-01-06
+  gate: "true"
+  defaultForm: { none: "[Reason.]" }
+  placement: next_played
+  venue: club
+  # expect: E-SCHEMA
+  slot: sometime

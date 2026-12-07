@@ -1,0 +1,12 @@
+# Synthetic: what the partial fixture takes from outside itself (passed as --external).
+resolves:
+  knots:
+    - knot_far
+  threads:
+    - thread_far
+  flags:
+    - flag_far
+  barks:
+    - bark_unused
+entered:
+  - monday_b

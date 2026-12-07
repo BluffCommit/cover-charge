@@ -1,0 +1,1 @@
+- { id: rumour_a, bank: rumour, speaker: generic_b, text: "[Heard it is] [[when:Day A|when_a]].", truth: "true", thread: thread_a }

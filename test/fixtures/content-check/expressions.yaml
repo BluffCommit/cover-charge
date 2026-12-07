@@ -1,0 +1,26 @@
+# Synthetic expressions registry for the checker's tests (passed as --expressions).
+expression_ids: [neutral, warm, amused, guarded]
+fallback: { amused: warm, warm: neutral, guarded: neutral }
+standard_tells: { look_away: {} }
+drug_sign_tells: { sniff: {} }
+system_only_tells: [blink]
+speakers:
+  npc_a:
+    expr: [neutral, warm, amused]
+    tells: {}
+    acts: { act_a: {} }
+    drug_signs: never
+  npc_b:
+    expr: [neutral]
+    resolves: { warm: neutral }
+    tells: { tell_b: {} }
+    acts: {}
+    drug_signs: never
+  generic:
+    expr: [neutral]
+    tells: {}
+    acts: { drinks: {} }
+    drug_signs: allowed
+no_bust:
+  you:
+    acts: { act_you: {} }

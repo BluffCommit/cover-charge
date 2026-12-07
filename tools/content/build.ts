@@ -1,7 +1,9 @@
-// Content build: read the private content source, validate, write content-dist/.
-// Usage: npm run content:build            (source from CC_CONTENT_SRC, default ../studio/content)
-//        npm run content:build -- --check  (validate only, write nothing)
+// Content build for the night-one format (nights/, recipes.yaml, strings.yaml, tuning.yaml):
+// read the private content source, validate, write content-dist/.
+// Usage: npm run content:build      (source from CC_CONTENT_SRC, default ../studio/content)
+//        npm run content:check:n1   (the same with --check: validate only, write nothing)
 // The compiled bundle is committed; CI validates it without the source.
+// The season format (ink/ and data/) is checked by tools/content/check.ts: npm run content:check.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { compile } from '../../src/content-runtime/compile.ts';

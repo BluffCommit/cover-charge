@@ -2,6 +2,7 @@
 //   flag.x   shift.front   shift.unstarted   "strings"   numbers   true false
 //   == != >= <= > <   and   or   not   ( )
 // Parsed once at load; evaluated against a resolver. Headless.
+// The full grammar (every path, dates, source positions, typing) is in expr-full.ts.
 
 export type Value = string | number | boolean;
 export type Resolver = (path: string) => Value;

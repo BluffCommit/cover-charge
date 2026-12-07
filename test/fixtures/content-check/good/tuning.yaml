@@ -1,0 +1,8 @@
+# Synthetic tuning: only events and house are story-facing; other tables pass through.
+drinks: { pour_rate: 0.3 }
+events:
+  ev_a: { heat: 1 }
+  ev_b: { rapport: { npc_b: 1 }, limit: { perNight: 1, watcher: true } }
+  ev_c: { mood: -1, tips: 2, cash: -5, standing: 1, pressure: 0 }
+house:
+  house_a: 100

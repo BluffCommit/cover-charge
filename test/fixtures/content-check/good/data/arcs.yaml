@@ -1,0 +1,5 @@
+- id: arc_b
+  npc: npc_b
+  visits:
+    - { knot: arc_b_01, gate: "week >= 2", minGapNights: 0 }
+    - { knot: arc_b_02, gate: "week >= 3 and seen.arc_b_01", minGapNights: 3 }

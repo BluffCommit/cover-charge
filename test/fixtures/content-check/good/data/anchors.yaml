@@ -1,0 +1,11 @@
+- { id: when_a, kind: when, label: Day A, aliases: [the day a], resolve: { type: pattern } }
+- { id: when_b, kind: when, label: Day B, resolve: { type: next_weekday, day: tue } }
+- { id: when_c, kind: when, label: Date C, resolve: { type: absolute, date: 1984-01-02 } }
+- { id: who_a, kind: who, label: Person A, aliases: [A] }
+- { id: who_b, kind: who, label: Person B }
+- { id: who_c, kind: who, label: Person C }
+- { id: howmuch_a, kind: howmuch, label: "1,000", steps: [howmuch_a, howmuch_b] }
+- { id: howmuch_b, kind: howmuch, label: "2,000", steps: [howmuch_a, howmuch_b] }
+- { id: what_a, kind: what, label: Thing A }
+- { id: where_a, kind: where, label: Place A }
+- { id: where_b, kind: where, label: Place B }

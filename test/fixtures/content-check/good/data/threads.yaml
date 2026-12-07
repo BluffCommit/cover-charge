@@ -1,0 +1,26 @@
+- id: thread_a
+  card: money
+  handler: handler_a
+  file: file_a
+  filePoints: 10
+  truth: { who: who_b, when: when_a, howmuch: howmuch_a }
+  supporting: { who: [who_a] }
+  window: { from: 1984-01-01, to: 1984-02-01 }
+  onHit: int_a
+  outcomes:
+    - { id: out_a, when: "report.thread_a.acted != 0 and report.thread_a.acted <= 1984-01-15", sets: [flag_out_a] }
+    - { id: out_b, when: "true" }
+- id: thread_b
+  card: shipment
+  handler: handler_b
+  file: file_b
+  filePoints: 5
+  filePointsCap: 10
+  truth:
+    what: what_a
+    where: [ { when: "route == 'creek'", value: where_a }, { when: "true", value: where_b } ]
+    when: when_c
+  window: { from: 1984-01-01, to: 1984-03-01 }
+  decoy: { pair: pair_a, side: a }
+  onHit: int_b
+  onMiss: int_c

@@ -1,0 +1,6 @@
+- { id: when_a, kind: when, label: Day A }
+- { id: who_a, kind: who, label: Person A }
+- { id: who_b, kind: who, label: Person B }
+- { id: what_a, kind: what, label: Thing A }
+# expect: E-ID-DUP
+- { id: who_a, kind: who, label: Person A again }

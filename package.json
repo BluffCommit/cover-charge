@@ -17,7 +17,8 @@
     "hygiene": "node tools/hygiene/check-public.ts",
     "verify": "npm run typecheck && npm run hygiene && npm run test && npm run build",
     "content:build": "node tools/content/build.ts",
-    "content:check": "node tools/content/build.ts --check",
+    "content:check": "node tools/content/check.ts",
+    "content:check:n1": "node tools/content/build.ts --check",
     "shots": "node tools/shots/shots.ts",
     "serve": "node tools/shots/serve.ts",
     "check:input": "node tools/shots/input.ts"
@@ -29,6 +30,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "inkjs": "2.4.0",
     "playwright": "1.65.2",
     "typescript": "7.0.2",
     "vite": "8.4.1",

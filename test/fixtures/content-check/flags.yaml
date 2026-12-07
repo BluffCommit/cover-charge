@@ -1,0 +1,4 @@
+# Synthetic flag registry for the checker's tests (passed as --flags).
+- { id: flag_in_a, kind: state, whether: true }
+- { id: flag_out_a, kind: decision, whether: true }
+- { id: flag_out_b, kind: state, whether: false }

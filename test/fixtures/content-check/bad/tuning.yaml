@@ -1,0 +1,5 @@
+# Planted errors for the checker's tests. "expect:" names the findings on the next line.
+events:
+  ev_a: { heat: 1 }
+house:
+  house_a: 50

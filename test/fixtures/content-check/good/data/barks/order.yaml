@@ -1,0 +1,2 @@
+- { id: order_a, bank: order, speaker: generic_a, text: "[Two of the first.]", order: [recipe_a, recipe_a] }
+- { id: order_b, bank: order, speaker: npc_b, text: "[A call drink, tall.]", order: [recipe_b@bottle_a+tall, recipe_c-garnish_a], noticesWell: true, when: "not flag.flag_in_a" }

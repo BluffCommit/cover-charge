@@ -1,0 +1,7 @@
+- id: echo_a
+  trigger: { type: lever, key: lever_a }
+  channel: talk
+  content: { knot: talk_a }
+  window: { min: 1, max: 1 }
+  priority: 3
+  once: true

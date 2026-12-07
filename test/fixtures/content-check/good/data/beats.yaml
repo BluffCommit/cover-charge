@@ -1,0 +1,32 @@
+- id: beat_a
+  knot: beat_a
+  note: note_a
+  part: act1
+  tag: fixed
+  opens: 1984-01-05
+  latest: 1984-01-05
+  gate: "(week >= 1 and week < 9) or (date <= 1984-03-01 and day == \"thu\" and not flag.flag_in_a)"
+  defaultForm: { none: "[Why the beat may never fire.]" }
+  placement: next_played
+  venue: club
+  slot: moment
+  nights: [thu]
+  flagsIn: [flag_in_a]
+  flagsOut: [flag_out_b]
+  echoOwed: [echo_a]
+  recapHint: recap_a
+  tickets:
+    - { order: order_a, at: 45 }
+    - { order: order_b, at: 110, after: { knot: frag_a, s: 14.5 } }
+- id: beat_b
+  knot: beat_b
+  part: act2a
+  tag: conditional
+  opens: 1984-02-01
+  latest: 1984-02-10
+  gate: "rapport.npc_b >= 3 or label.label_a"
+  defaultForm: { knot: beat_b.fallback }
+  placement: relay
+  venue: offshift
+  slot: close
+  offShift: { relayKnot: relay_a, relayBy: [npc_c] }

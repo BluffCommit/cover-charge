@@ -1,0 +1,40 @@
+- id: echo_a
+  trigger: { type: lever, key: lever_a, when: "flag.flag_out_b and phase == 'close'" }
+  context: lever_a.npc
+  channel: talk
+  speaker: npc_a
+  content: { knot: talk_a }
+  window: { min: 1, max: 3 }
+  priority: 3
+  once: true
+- id: echo_b
+  trigger: { type: flag, key: flag_out_b }
+  channel: bark
+  speaker: npc_b
+  content: { bark: reaction_a }
+  window: { min: 0, max: 0 }
+  priority: 2
+  once: false
+  cooldown: 2
+  fallback: true
+- id: echo_c
+  trigger: { type: event, key: ev_a }
+  channel: vidal_note
+  content: { knot: note_b }
+  window: { min: 1, max: 1 }
+  priority: 5
+  once: true
+- id: echo_d
+  trigger: { type: event, key: ev_b, when: "night.slip == 'fine' and player.f" }
+  channel: monday
+  content: { knot: monday_a }
+  window: { min: 1, max: 2 }
+  priority: 1
+  once: true
+- id: echo_e
+  trigger: { type: label, key: label_a }
+  channel: talk
+  content: { knot: frag_b }
+  window: { min: 1, max: 4 }
+  priority: 4
+  once: true

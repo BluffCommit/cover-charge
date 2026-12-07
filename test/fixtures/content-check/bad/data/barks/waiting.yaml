@@ -1,0 +1,3 @@
+- { id: waiting_a, bank: waiting, speaker: generic_a, text: "[Still here.]" }
+# expect: E-YAML
+- { id: waiting_b, bank: waiting, text: [unclosed, speaker: generic_a }

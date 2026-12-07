@@ -1,0 +1,1 @@
+- { id: reaction_a, bank: lever_reaction, speaker: npc_b, text: "[A reaction.]", weight: 2 }

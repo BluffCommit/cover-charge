@@ -1,0 +1,5 @@
+# A partial tree: this arc visits a knot that lives outside it.
+- id: arc_far
+  npc: npc_b
+  visits:
+    - { knot: knot_far, gate: "week >= 2", minGapNights: 0 }
