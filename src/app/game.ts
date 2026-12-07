@@ -94,7 +94,8 @@ export async function boot(): Promise<void> {
 
   const newSim = () => {
     sim = new Shift(bundle, { taught });
-    clock = new SimClock();
+    // The input clock must read the sim's own time: a night starts below zero.
+    clock = new SimClock(sim.now);
     queue = [];
     cam.from = cam.to = cam.x = PHONE_STOPS.S2;
   };
@@ -158,6 +159,7 @@ export async function boot(): Promise<void> {
     newSim();
     const runner = new BotRunner(sim as unknown as Shift, PLANS[debugPlan] ?? {});
     runner.runUntil(debugAt);
+    clock = new SimClock((sim as unknown as Shift).now);
     if (freeze) {
       frozen = true;
       clock.paused = true;

@@ -45,6 +45,14 @@ describe('clock', () => {
     for (let i = 0; i < n; i++) clock.tick();
     expect(clock.toSim(0.5 + 0.004)).toBeCloseTo(n * TICK + 0.004, 6);
   });
+  it('reads the sim time it was started at (a night opens below zero)', () => {
+    const clock = new SimClock(-2);
+    clock.frame(10);
+    expect(clock.toSim(10)).toBeCloseTo(-2, 6);
+    const n = clock.frame(10.25);
+    for (let i = 0; i < n; i++) clock.tick();
+    expect(clock.toSim(10.25)).toBeCloseTo(-2 + n * TICK, 6);
+  });
 });
 
 describe('pour judging is frame-rate independent', () => {

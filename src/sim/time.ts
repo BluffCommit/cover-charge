@@ -16,6 +16,12 @@ export class SimClock {
   timescale = 1;
   paused = false;
 
+  /** `start` is the sim's own clock at creation (a night opens before zero, under the intro card). */
+  constructor(start = 0) {
+    this.simTime = start;
+    this.simAtLastTick = start;
+  }
+
   /**
    * Advance by a wall-clock frame. Returns how many fixed ticks to run.
    * `wallNow` is in seconds (for example performance.now() / 1000).

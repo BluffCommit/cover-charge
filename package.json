@@ -19,7 +19,8 @@
     "content:build": "node tools/content/build.ts",
     "content:check": "node tools/content/build.ts --check",
     "shots": "node tools/shots/shots.ts",
-    "serve": "node tools/shots/serve.ts"
+    "serve": "node tools/shots/serve.ts",
+    "check:input": "node tools/shots/input.ts"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "5.3.1",
