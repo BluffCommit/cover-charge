@@ -15,7 +15,7 @@ export interface PostPreset {
   shadow: [number, number, number];
 }
 
-/** The client-approved spike look. */
+/** The approved look. */
 export const PRESET_SPIKE: PostPreset = {
   wash: 1,
   satCrush: 0,
@@ -25,6 +25,32 @@ export const PRESET_SPIKE: PostPreset = {
   tint: [1.0, 0.93, 0.84],
   shadow: [0.33, 0.27, 0.42],
 };
+
+/** Night grades (greybox values): Tuesday, last call, house lights. */
+export const PRESET_TUE: PostPreset = PRESET_SPIKE;
+export const PRESET_LASTCALL: PostPreset = {
+  ...PRESET_SPIKE,
+  wash: 1.08,
+  bloom: 0.75,
+  tint: [1.0, 0.88, 0.76],
+  shadow: [0.36, 0.25, 0.38],
+};
+export const PRESET_CLOSE: PostPreset = {
+  wash: 0.7,
+  satCrush: 0.35,
+  bloom: 0.25,
+  brush: 0.8,
+  grain: 0.03,
+  tint: [0.97, 1.0, 1.02],
+  shadow: [0.42, 0.44, 0.48],
+};
+
+export function lerpPreset(a: PostPreset, b: PostPreset, k: number): PostPreset {
+  const t = Math.min(1, Math.max(0, k));
+  const m = (x: number, y: number) => x + (y - x) * t;
+  const v = (x: [number, number, number], y: [number, number, number]): [number, number, number] => [m(x[0], y[0]), m(x[1], y[1]), m(x[2], y[2])];
+  return { wash: m(a.wash, b.wash), satCrush: m(a.satCrush, b.satCrush), bloom: m(a.bloom, b.bloom), brush: m(a.brush, b.brush), grain: m(a.grain, b.grain), tint: v(a.tint, b.tint), shadow: v(a.shadow, b.shadow) };
+}
 
 export type Tier = 'full' | 'lite';
 
@@ -171,7 +197,9 @@ export class PostChain {
     u['uBloom'] = preset.bloom;
     u['uBrush'] = preset.brush;
     u['uGrain'] = preset.grain;
-    u['uTint'] = new Float32Array(preset.tint);
-    u['uShadow'] = new Float32Array(preset.shadow);
+    const tint = u['uTint'] as Float32Array;
+    const shadow = u['uShadow'] as Float32Array;
+    tint.set(preset.tint);
+    shadow.set(preset.shadow);
   }
 }

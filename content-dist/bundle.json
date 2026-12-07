@@ -1,0 +1,946 @@
+{
+ "version": 1,
+ "hash": "8ad2d2cf",
+ "tuning": {
+  "speech": {
+   "wordSec": 0.38,
+   "commaPause": 0.15,
+   "stopPause": 0.35,
+   "lead": 0.12,
+   "lineGap": 0.4
+  },
+  "pour": {
+   "countSec": 0.3,
+   "fillCounts": 12,
+   "fillBandMult": 2,
+   "autoReleaseExtra": 0.3
+  },
+  "onboarding": {
+   "bandMult": 1.3,
+   "patienceMult": 1.3
+  },
+  "tiers": {
+   "well": {
+    "perfect": 0.2,
+    "tipBase": 2
+   },
+   "classic": {
+    "perfect": 0.15,
+    "tipBase": 3
+   }
+  },
+  "methods": {
+   "shake": {
+    "perfect": 0.18,
+    "targetSec": 1.2
+   }
+  },
+  "patience": {
+   "tourist": 40,
+   "regular": 45
+  },
+  "drain": {
+   "waveUnserved": 1.25,
+   "listen": 1.8,
+   "building": 0.3,
+   "wavePhases": [
+    "wave1",
+    "wave2"
+   ]
+  },
+  "mood": {
+   "warm": 0.6,
+   "neutral": 0.3
+  },
+  "tips": {
+   "quality": {
+    "perfect": 1.4,
+    "good": 1,
+    "sloppy": 0.5,
+    "wrong": 0
+   },
+   "mood": {
+    "warm": 1.3,
+    "neutral": 1,
+    "cold": 0.6
+   },
+   "type": {
+    "tourist": 0.8,
+    "regular": 1
+   },
+   "tipPool": 15
+  },
+  "score": {
+   "perfect": 3,
+   "good": 2,
+   "sloppy": 1,
+   "wrong": -2,
+   "walkout": -2,
+   "targetPerDrink": 2
+  },
+  "helpers": {
+   "wiliSet": 0.6,
+   "laloDump": 0.6,
+   "wiliReset": 0.6,
+   "garnishLead": 0.3,
+   "slide": 0.4,
+   "strain": 0.4,
+   "sit": 1,
+   "walkOff": 1,
+   "reorderDelay": 2,
+   "verdictDelay": 0.5,
+   "replyDelay": 0.3,
+   "laloServes": 1
+  },
+  "chalk": {
+   "bottleDelay": 0.1,
+   "handsBusySec": 2,
+   "judgeFlashSec": 0.4
+  },
+  "close": {
+   "vidalEnter": 2,
+   "vidalLine": 2.5,
+   "ring": 2,
+   "print": 1.5,
+   "count": 1.5,
+   "napkinDelay": 0.5,
+   "fold": 0.8,
+   "slipDelay": 0.5,
+   "slipShow": 3,
+   "fadeDelay": 0.5,
+   "fade": 1,
+   "leave": 2,
+   "grade": 2,
+   "tapeTear": 0.5
+  },
+  "intro": {
+   "card": 1.5,
+   "fade": 0.5
+  },
+  "camera": {
+   "panMs": 180
+  }
+ },
+ "rail": {
+  "bottles": [
+   {
+    "slot": 1,
+    "id": "rum",
+    "label": "RUM",
+    "kind": "spirit"
+   },
+   {
+    "slot": 2,
+    "id": "vodka",
+    "label": "VODKA",
+    "kind": "spirit"
+   },
+   {
+    "slot": 3,
+    "id": "gin",
+    "label": "GIN",
+    "kind": "spirit"
+   },
+   {
+    "slot": 4,
+    "id": "lime",
+    "label": "LIME",
+    "kind": "modifier"
+   },
+   {
+    "slot": 5,
+    "id": "sugar",
+    "label": "SUGAR",
+    "kind": "modifier"
+   },
+   {
+    "slot": 6,
+    "id": "cola",
+    "label": "COLA",
+    "kind": "mixer"
+   },
+   {
+    "slot": 7,
+    "id": "tonic",
+    "label": "TONIC",
+    "kind": "mixer"
+   },
+   {
+    "slot": 8,
+    "id": "soda",
+    "label": "SODA",
+    "kind": "mixer"
+   }
+  ],
+  "recipes": {
+   "cuba_libre": {
+    "name": "Cuba Libre",
+    "chit": "CUBA LIBRE",
+    "card": "RUM 5 · COLA",
+    "tier": "well",
+    "vessel": "highball",
+    "garnish": "lime_wedge",
+    "steps": [
+     {
+      "pour": "rum",
+      "counts": 5
+     },
+     {
+      "pour": "cola",
+      "fill": true
+     }
+    ]
+   },
+   "gin_tonic": {
+    "name": "Gin and tonic",
+    "chit": "G & T",
+    "card": "GIN 5 · TONIC",
+    "tier": "well",
+    "vessel": "highball",
+    "garnish": "lime_wedge",
+    "steps": [
+     {
+      "pour": "gin",
+      "counts": 5
+     },
+     {
+      "pour": "tonic",
+      "fill": true
+     }
+    ]
+   },
+   "vodka_soda": {
+    "name": "Vodka soda",
+    "chit": "VODKA SODA",
+    "card": "VODKA 5 · SODA",
+    "tier": "well",
+    "vessel": "highball",
+    "garnish": "lime_wedge",
+    "steps": [
+     {
+      "pour": "vodka",
+      "counts": 5
+     },
+     {
+      "pour": "soda",
+      "fill": true
+     }
+    ]
+   },
+   "coke": {
+    "name": "Coke",
+    "chit": "COKE",
+    "card": "COLA",
+    "tier": "well",
+    "vessel": "highball",
+    "tipMult": 0.5,
+    "steps": [
+     {
+      "pour": "cola",
+      "fill": true
+     }
+    ]
+   },
+   "daiquiri": {
+    "name": "Daiquirí",
+    "chit": "DAIQUIRÍ",
+    "card": "RUM 5 · LIME 3 · SUGAR 2 · SHAKE",
+    "tier": "classic",
+    "vessel": "tin",
+    "serveIn": "coupe",
+    "steps": [
+     {
+      "pour": "rum",
+      "counts": 5
+     },
+     {
+      "pour": "lime",
+      "counts": 3
+     },
+     {
+      "pour": "sugar",
+      "counts": 2
+     },
+     {
+      "method": "shake"
+     }
+    ]
+   }
+  }
+ },
+ "strings": {
+  "chalk": {
+   "bottle": {
+    "desktop": "HOLD {n}",
+    "phone": "HOLD"
+   },
+   "neighbour": {
+    "desktop": "HOLD SPACE",
+    "phone": "HOLD — LISTEN"
+   },
+   "hands_busy": {
+    "desktop": "HANDS BUSY",
+    "phone": "HANDS BUSY"
+   },
+   "shaker": {
+    "desktop": "HOLD C",
+    "phone": "HOLD"
+   },
+   "register": {
+    "desktop": "CLICK",
+    "phone": "TAP"
+   },
+   "jar": {
+    "desktop": "CLICK",
+    "phone": "TAP"
+   },
+   "napkin_slot": {
+    "desktop": "CLICK",
+    "phone": "TAP"
+   }
+  },
+  "judge": {
+   "perfect": "PERFECT",
+   "good": "GOOD",
+   "miss": "MISS"
+  },
+  "ui": {
+   "start": {
+    "desktop": "CLICK TO OPEN THE BAR",
+    "phone": "TAP TO OPEN THE BAR"
+   },
+   "paused": "PAUSED",
+   "resume": {
+    "desktop": "Esc or click to resume",
+    "phone": "Tap to resume"
+   },
+   "pauseButton": "II",
+   "stations": {
+    "s1": "S1",
+    "s2": "S2",
+    "s3": "S3"
+   },
+   "optionSilence": "…",
+   "jarTotal": "${n}",
+   "xread": "X-READ",
+   "money": "${n}",
+   "nightEnd": "END OF NIGHT ONE",
+   "replay": {
+    "desktop": "Press R to pour it again",
+    "phone": "Tap to pour it again"
+   }
+  }
+ },
+ "nights": {
+  "n1": {
+   "id": "n1",
+   "dateCard": "Tue 4 Sep 1984",
+   "nextCard": "Wed 5 Sep",
+   "preset": "TUE",
+   "wordBudget": 300,
+   "phases": {
+    "open": 30,
+    "wave1": 105,
+    "lull1": 45,
+    "wave2": 90,
+    "last_call": 30
+   },
+   "speakers": {
+    "lalo": {
+     "tag": "LALO",
+     "voice": [
+      146.8,
+      110
+     ]
+    },
+    "vidal": {
+     "tag": "VIDAL",
+     "voice": [
+      233.1,
+      196
+     ]
+    },
+    "valet1": {
+     "tag": "VALETS",
+     "voice": [
+      130.8,
+      164.8
+     ]
+    },
+    "valet2": {
+     "tag": "VALETS",
+     "voice": [
+      98,
+      123.5
+     ]
+    },
+    "c6": {
+     "tag": "S2",
+     "voice": [
+      110,
+      92.5
+     ]
+    }
+   },
+   "arrivals": [
+    {
+     "id": "c1",
+     "at": 10,
+     "station": "s1",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "cuba_libre"
+     ],
+     "dwell": 20,
+     "bark": "Cuba Libre, please."
+    },
+    {
+     "id": "c2",
+     "at": 28,
+     "station": "s2",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "gin_tonic"
+     ],
+     "dwell": 20,
+     "bark": "Gin and tonic."
+    },
+    {
+     "id": "valets",
+     "at": 40,
+     "station": "s3",
+     "npc": "valet_pair",
+     "type": "regular",
+     "order": [
+      "coke",
+      "coke"
+     ],
+     "dwell": 9999,
+     "bark": "Two Cokes.",
+     "barkBy": "valet1",
+     "atZero": "lalo_serves",
+     "flags": {
+      "served": "n1_valets_served"
+     }
+    },
+    {
+     "id": "c3",
+     "at": 58,
+     "station": "s1",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "vodka_soda"
+     ],
+     "dwell": 20,
+     "bark": "Vodka soda."
+    },
+    {
+     "id": "c4",
+     "at": 68,
+     "station": "s2",
+     "npc": "generic",
+     "type": "regular",
+     "order": [
+      "cuba_libre"
+     ],
+     "dwell": 20,
+     "bark": "Cuba Libre.",
+     "reorder": "stake"
+    },
+    {
+     "id": "c5",
+     "at": 95,
+     "station": "s1",
+     "npc": "generic",
+     "type": "regular",
+     "order": [
+      "gin_tonic"
+     ],
+     "dwell": 20,
+     "bark": "Gin and tonic."
+    },
+    {
+     "id": "c6",
+     "at": 138,
+     "station": "s2",
+     "npc": "generic_older",
+     "type": "regular",
+     "order": [
+      "daiquiri"
+     ],
+     "dwell": 12,
+     "bark": "Un daiquirí.",
+     "barkBy": "c6",
+     "stayUntil": 175,
+     "stayAfterReply": 6,
+     "flags": {
+      "ordered": "n1_c6_ordered",
+      "served": "n1_c6_served",
+      "quality": "n1_c6_quality"
+     }
+    },
+    {
+     "id": "c7",
+     "at": 182,
+     "station": "s1",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "cuba_libre"
+     ],
+     "dwell": 20,
+     "bark": "Cuba Libre."
+    },
+    {
+     "id": "c8",
+     "at": 188,
+     "station": "s2",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "vodka_soda"
+     ],
+     "dwell": 20,
+     "bark": "Vodka soda."
+    },
+    {
+     "id": "c9",
+     "at": 213,
+     "station": "s1",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "gin_tonic"
+     ],
+     "dwell": 20,
+     "bark": "Gin and tonic."
+    },
+    {
+     "id": "c10",
+     "at": 225,
+     "station": "s3",
+     "npc": "generic",
+     "type": "regular",
+     "order": [
+      "cuba_libre"
+     ],
+     "dwell": 20,
+     "bark": "Cuba Libre."
+    },
+    {
+     "id": "c11",
+     "at": 238,
+     "station": "s2",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "vodka_soda"
+     ],
+     "dwell": 20,
+     "bark": "Vodka soda."
+    },
+    {
+     "id": "c12",
+     "at": 250,
+     "station": "s1",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "coke"
+     ],
+     "dwell": 20,
+     "bark": "A Coke."
+    }
+   ],
+   "knots": {
+    "lalo_setup": {
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "{m:Nuevo|f:Nueva}. Glass is mine. I'll set you up."
+      }
+     ]
+    },
+    "lalo_knife": {
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "Use the other knife. That one was his."
+      }
+     ]
+    },
+    "valet_hook": {
+     "lines": [
+      {
+       "id": "H1",
+       "who": "valet1",
+       "text": "Correa wants the keys on the board by ten.",
+       "anchors": [
+        {
+         "word": "Correa",
+         "id": "correa",
+         "kind": "who"
+        }
+       ]
+      },
+      {
+       "id": "H2",
+       "who": "valet2",
+       "text": "Correa wants a dress paid off.",
+       "anchors": [
+        {
+         "word": "Correa",
+         "id": "correa",
+         "kind": "who"
+        }
+       ]
+      }
+     ]
+    },
+    "valet_exchange": {
+     "lines": [
+      {
+       "id": "L1",
+       "who": "valet1",
+       "text": "Who gets the back row Thursdays?"
+      },
+      {
+       "id": "L2",
+       "who": "valet2",
+       "text": "The gray Lincoln. Every Thursday.",
+       "anchors": [
+        {
+         "word": "Lincoln",
+         "id": "gray_lincoln",
+         "kind": "what"
+        },
+        {
+         "word": "Thursday",
+         "id": "thu",
+         "kind": "when"
+        }
+       ]
+      },
+      {
+       "id": "L3",
+       "who": "valet1",
+       "text": "Whose is it?"
+      },
+      {
+       "id": "L4",
+       "who": "valet2",
+       "text": "Wilmer drives it. It's not his.",
+       "anchors": [
+        {
+         "word": "Wilmer",
+         "id": "wilmer",
+         "kind": "who",
+         "sets": "heard_valets"
+        },
+        {
+         "word": "not",
+         "id": "hedge_not",
+         "kind": "hedge"
+        }
+       ]
+      }
+     ]
+    },
+    "valet_repeat": {
+     "lines": [
+      {
+       "id": "R1",
+       "who": "valet2",
+       "text": "Keep the back row. Wilmer, Thursday.",
+       "anchors": [
+        {
+         "word": "Wilmer",
+         "id": "wilmer",
+         "kind": "who",
+         "sets": "heard_valets"
+        },
+        {
+         "word": "Thursday",
+         "id": "thu",
+         "kind": "when"
+        }
+       ]
+      }
+     ]
+    },
+    "valets_leave": {
+     "lines": [
+      {
+       "who": "valet1",
+       "text": "Correa's looking."
+      }
+     ]
+    },
+    "lalo_daiquiri": {
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "Rum. Lime. Sugar. Three."
+      },
+      {
+       "who": "lalo",
+       "text": "So when it's wrong, you know which one."
+      }
+     ]
+    },
+    "lalo_verdict": {
+     "variants": [
+      {
+       "when": "flag.n1_c6_quality == \"sloppy\"",
+       "lines": [
+        {
+         "who": "lalo",
+         "text": "Close."
+        }
+       ]
+      },
+      {
+       "lines": [
+        {
+         "who": "lalo",
+         "text": "That's one."
+        }
+       ]
+      }
+     ]
+    },
+    "c6_question": {
+     "free": true,
+     "lines": [
+      {
+       "who": "c6",
+       "text": "Lalo teach you that?"
+      }
+     ],
+     "options": {
+      "timeout": 6,
+      "choices": [
+       {
+        "key": "J",
+        "text": "He's patient with me.",
+        "reply": "Then he's tired."
+       },
+       {
+        "key": "K",
+        "text": "Tonight he did.",
+        "reply": "He taught Manny."
+       },
+       {
+        "key": "L",
+        "text": "[Tops up his water.]",
+        "reply": "Gracias."
+       }
+      ],
+      "silence": {
+       "key": ";",
+       "label": "…"
+      }
+     }
+    },
+    "stake_reorder": {
+     "free": true,
+     "lines": [
+      {
+       "who": "self",
+       "text": "Same again."
+      }
+     ]
+    },
+    "lalo_walkout": {
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "Tuesday people don't wait."
+      }
+     ]
+    },
+    "lalo_serves": {
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "I have them."
+      }
+     ]
+    },
+    "lalo_dump": {
+     "bark": true,
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "Again."
+      }
+     ]
+    },
+    "lalo_last_call": {
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "Last call."
+      }
+     ]
+    },
+    "close_vidal": {
+     "lines": [
+      {
+       "who": "vidal",
+       "text": "Sky Room. Ring them on your key. It's in the bag."
+      }
+     ]
+    },
+    "close_lalo": {
+     "lines": [
+      {
+       "who": "lalo",
+       "text": "Tomorrow. Thinner limes."
+      }
+     ]
+    }
+   },
+   "cues": [
+    {
+     "id": "lalo_setup",
+     "at": 1,
+     "channel": "staff",
+     "knot": "lalo_setup"
+    },
+    {
+     "id": "lalo_knife",
+     "at": 7,
+     "channel": "staff",
+     "knot": "lalo_knife"
+    },
+    {
+     "id": "valet_hook",
+     "at": 55,
+     "until": 105,
+     "channel": "s3",
+     "knot": "valet_hook",
+     "when": "flag.n1_valets_served and shift.front != \"s3\""
+    },
+    {
+     "id": "valet_exchange",
+     "at": 70,
+     "until": 180,
+     "channel": "s3",
+     "knot": "valet_exchange",
+     "when": "shift.unstarted >= 1 and shift.front != \"s3\"",
+     "after": {
+      "cue": "valet_hook",
+      "gap": 1
+     },
+     "stake": {
+      "windowS": 11.5
+     }
+    },
+    {
+     "id": "lalo_daiquiri",
+     "at": 138,
+     "channel": "staff",
+     "knot": "lalo_daiquiri",
+     "when": "flag.n1_c6_ordered",
+     "delay": 0.5
+    },
+    {
+     "id": "lalo_verdict",
+     "at": 138,
+     "channel": "staff",
+     "knot": "lalo_verdict",
+     "when": "flag.n1_c6_served",
+     "delay": 0.5
+    },
+    {
+     "id": "c6_question",
+     "at": 138,
+     "channel": "c6",
+     "knot": "c6_question",
+     "when": "flag.n1_c6_served",
+     "delay": 4
+    },
+    {
+     "id": "valet_repeat",
+     "at": 192,
+     "until": 218,
+     "channel": "s3",
+     "knot": "valet_repeat",
+     "when": "shift.unstarted >= 1 and shift.front != \"s3\""
+    },
+    {
+     "id": "valets_leave",
+     "at": 220,
+     "until": 232,
+     "channel": "s3",
+     "knot": "valets_leave",
+     "when": "shift.front != \"s3\"",
+     "onEnd": {
+      "leave": "valets"
+     },
+     "onSkip": {
+      "leave": "valets"
+     }
+    },
+    {
+     "id": "lalo_last_call",
+     "at": 270,
+     "channel": "staff",
+     "knot": "lalo_last_call"
+    }
+   ],
+   "helpers": {
+    "firstWalkout": "lalo_walkout",
+    "laloServes": "lalo_serves",
+    "dump": "lalo_dump",
+    "stakeReorder": "stake_reorder"
+   },
+   "close": {
+    "vidal": "close_vidal",
+    "lalo": "close_lalo",
+    "xread": 6200,
+    "clicker": 212,
+    "slip": {
+     "good": "Good.",
+     "fine": "Fine."
+    },
+    "notepad": "Tue 4 Sep. Poured for {heads}. Door sheet {clicker}. Register {xread}.",
+    "tapeNote": {
+     "id": "door_count",
+     "anchors": [
+      "door_212",
+      "register_6200"
+     ]
+    }
+   },
+   "napkin": {
+    "title": "whose car?",
+    "slot": "who",
+    "flag": "n1.napkin_who",
+    "heard": [
+     "valet_exchange.L2",
+     "valet_exchange.L4",
+     "valet_repeat.R1"
+    ],
+    "candidates": [
+     {
+      "anchor": "wilmer",
+      "name": "Wilmer"
+     },
+     {
+      "anchor": "correa",
+      "name": "Correa"
+     }
+    ],
+    "blank": "—"
+   }
+  }
+ },
+ "words": {
+  "n1": 119
+ }
+}

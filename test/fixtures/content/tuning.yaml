@@ -1,0 +1,95 @@
+# Synthetic fixture for schema tests: numbers only, no story text.
+
+speech:
+  wordSec: 0.38        # one word
+  commaPause: 0.15     # after a comma
+  stopPause: 0.35      # after a full stop or question mark
+  lead: 0.12           # Listen must be held this long before a word's midpoint
+  lineGap: 0.40        # between lines inside one knot
+
+pour:
+  countSec: 0.30       # one count
+  fillCounts: 12       # "to fill" (3.6 s)
+  fillBandMult: 2      # fills are judged with 2x the tier's band
+  autoReleaseExtra: 0.30   # a hold auto-releases as a Miss at the Good window end + this
+
+onboarding:
+  bandMult: 1.3        # N1 multiplies every band...
+  patienceMult: 1.3    # ...and all patience
+
+tiers:
+  well:    { perfect: 0.20, tipBase: 2.00 }
+  classic: { perfect: 0.15, tipBase: 3.00 }
+
+methods:
+  shake: { perfect: 0.18, targetSec: 1.20 }
+
+patience:
+  tourist: 40
+  regular: 45
+
+drain:
+  waveUnserved: 1.25   # unserved in a wave phase
+  listen: 1.8          # every waiting customer while Listen is held
+  building: 0.3        # the build's target, once the player has made a step, while Listen is not held
+  wavePhases: [wave1, wave2]
+
+mood:
+  warm: 0.60           # >= this fraction of patience left
+  neutral: 0.30        # >= this, else cold
+
+tips:
+  quality: { perfect: 1.4, good: 1.0, sloppy: 0.5, wrong: 0 }
+  mood: { warm: 1.3, neutral: 1.0, cold: 0.6 }
+  type: { tourist: 0.8, regular: 1.0 }
+  tipPool: 15
+
+score:
+  perfect: 3
+  good: 2
+  sloppy: 1
+  wrong: -2
+  walkout: -2
+  targetPerDrink: 2
+
+helpers:
+  wiliSet: 0.6         # glass set after the order bark ends or after the previous serve
+  laloDump: 0.6        # a target-less build is dumped this long after its release
+  wiliReset: 0.6       # a fresh glass after a dump
+  garnishLead: 0.3     # the garnish drops this long before the last pour's target
+  slide: 0.4           # drink slides to the customer
+  strain: 0.4          # shaken drink strains into the coupe
+  sit: 1.0             # arrive -> sit and order
+  walkOff: 1.0
+  reorderDelay: 2.0    # the stake's "Same again."
+  verdictDelay: 0.5    # Lalo's verdict after the daiquiri's serve
+  replyDelay: 0.3      # C6's reply after the option
+  laloServes: 1.0      # Lalo pours the valets' order this long after their patience hits 0
+
+chalk:
+  bottleDelay: 0.1
+  handsBusySec: 2.0
+  judgeFlashSec: 0.4
+
+close:
+  vidalEnter: 2.0
+  vidalLine: 2.5
+  ring: 2.0
+  print: 1.5
+  count: 1.5
+  napkinDelay: 0.5
+  fold: 0.8
+  slipDelay: 0.5
+  slipShow: 3.0
+  fadeDelay: 0.5
+  fade: 1.0
+  leave: 2.0
+  grade: 2.0
+  tapeTear: 0.5
+
+intro:
+  card: 1.5
+  fade: 0.5
+
+camera:
+  panMs: 180

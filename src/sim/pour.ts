@@ -39,7 +39,7 @@ export function judgePour(spec: PourSpec, heldSec: number, rush = false, rushKee
 
 export type DrinkQuality = 'perfect' | 'good' | 'sloppy' | 'wrong';
 
-/** Combine step grades into a drink's quality (04 §2.2). */
+/** Combine step grades into a drink's quality. */
 export function drinkQuality(steps: readonly StepGrade[], componentsCorrect: boolean): DrinkQuality {
   if (!componentsCorrect) return 'wrong';
   const misses = steps.filter((s) => s === 'miss').length;

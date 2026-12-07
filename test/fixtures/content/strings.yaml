@@ -1,0 +1,22 @@
+# Synthetic fixture strings.
+chalk:
+  bottle:      { desktop: "K{n}", phone: "K" }
+  neighbour:   { desktop: "N", phone: "N" }
+  hands_busy:  { desktop: "H", phone: "H" }
+  shaker:      { desktop: "S", phone: "S" }
+  register:    { desktop: "R", phone: "R" }
+  jar:         { desktop: "J", phone: "J" }
+  napkin_slot: { desktop: "P", phone: "P" }
+judge: { perfect: P, good: G, miss: M }
+ui:
+  start: { desktop: "start", phone: "start" }
+  paused: paused
+  resume: { desktop: "resume", phone: "resume" }
+  pauseButton: "II"
+  stations: { s1: A, s2: B, s3: C }
+  optionSilence: "..."
+  jarTotal: "${n}"
+  xread: "X"
+  money: "${n}"
+  nightEnd: "end"
+  replay: { desktop: "again", phone: "again" }

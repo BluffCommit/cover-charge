@@ -1,0 +1,32 @@
+# Synthetic fixture: placeholder rail and recipes.
+bottles:
+  - { slot: 1, id: b1, label: B1, kind: spirit }
+  - { slot: 2, id: b2, label: B2, kind: spirit }
+  - { slot: 3, id: b3, label: B3, kind: spirit }
+  - { slot: 4, id: b4, label: B4, kind: modifier }
+  - { slot: 5, id: b5, label: B5, kind: modifier }
+  - { slot: 6, id: b6, label: B6, kind: mixer }
+  - { slot: 7, id: b7, label: B7, kind: mixer }
+  - { slot: 8, id: b8, label: B8, kind: mixer }
+recipes:
+  r_well:
+    name: R Well
+    chit: RW
+    card: "B1 5 · B6"
+    tier: well
+    vessel: highball
+    garnish: g1
+    steps:
+      - { pour: b1, counts: 5 }
+      - { pour: b6, fill: true }
+  r_shaken:
+    name: R Shaken
+    chit: RS
+    card: "B1 5 · B4 3 · SHAKE"
+    tier: classic
+    vessel: tin
+    serveIn: coupe
+    steps:
+      - { pour: b1, counts: 5 }
+      - { pour: b4, counts: 3 }
+      - { method: shake }

@@ -1,0 +1,57 @@
+# Synthetic fixture night: placeholder lines in brackets, no story text.
+id: n1
+dateCard: "[date]"
+nextCard: "[next date]"
+preset: TUE
+wordBudget: 300
+phases: { open: 10, wave1: 20, last_call: 10 }
+speakers:
+  staff1: { tag: STAFF, voice: [150, 120] }
+  pair1:  { tag: PAIR, voice: [130, 160] }
+  pair2:  { tag: PAIR, voice: [100, 120] }
+arrivals:
+  - { id: a1, at: 2,  station: s1, npc: generic,    type: tourist, order: [r_well], dwell: 5, bark: "[order one]" }
+  - { id: p1, at: 3,  station: s3, npc: valet_pair, type: regular, order: [r_well], dwell: 9999, bark: "[order two]", barkBy: pair1,
+      atZero: lalo_serves, flags: { served: fx_pair_served } }
+  - { id: a2, at: 12, station: s2, npc: generic,    type: regular, order: [r_shaken], dwell: 5, bark: "[order three]", reorder: stake }
+knots:
+  k_open:    { lines: [{ who: staff1, text: "[staff line one]" }] }
+  k_talk:
+    lines:
+      - { id: T1, who: pair1, text: "[pair line one]" }
+      - { id: T2, who: pair2, text: "[pair line two] Name.", anchors: [{ word: Name, id: name_a, kind: who, sets: fx_heard }] }
+  k_ask:
+    free: true
+    lines: [{ who: a2, text: "[question]" }]
+    options:
+      timeout: 6.0
+      choices:
+        - { key: J, text: "[option one]", reply: "[reply one]" }
+        - { key: K, text: "[option two]", reply: null }
+      silence: { key: ";", label: "..." }
+  k_walk:   { lines: [{ who: staff1, text: "[walkout]" }] }
+  k_serves: { lines: [{ who: staff1, text: "[serves]" }] }
+  k_dump:   { bark: true, lines: [{ who: staff1, text: "[again]" }] }
+  k_again:  { free: true, lines: [{ who: self, text: "[again please]" }] }
+  k_close1: { lines: [{ who: staff1, text: "[close one]" }] }
+  k_close2: { lines: [{ who: staff1, text: "[close two]" }] }
+cues:
+  - { id: c_open, at: 1, channel: staff, knot: k_open }
+  - { id: c_talk, at: 8, until: 30, channel: s3, knot: k_talk, when: 'shift.unstarted >= 1 and shift.front != "s3"', stake: { windowS: 11.5 } }
+  - { id: c_ask,  at: 12, channel: a2, knot: k_ask, when: "flag.fx_pair_served", delay: 1.0 }
+helpers: { firstWalkout: k_walk, laloServes: k_serves, dump: k_dump, stakeReorder: k_again }
+close:
+  vidal: k_close1
+  lalo: k_close2
+  xread: 100
+  clicker: 10
+  slip: { good: "[good]", fine: "[fine]" }
+  notepad: "[notes {heads} {clicker} {xread}]"
+  tapeNote: { id: note_a, anchors: [x, y] }
+napkin:
+  title: "[title]"
+  slot: who
+  flag: fx.napkin
+  heard: [k_talk.T2]
+  candidates: [{ anchor: name_a, name: "[name]" }]
+  blank: "-"
