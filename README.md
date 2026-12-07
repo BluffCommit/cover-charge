@@ -24,8 +24,8 @@ Controls arrive with the first playable shift. Planned: hold a bottle to pour, h
   Text is drawn afterwards at full device resolution, so it stays sharp.
 - **Layout** ([`src/layout/fit.ts`](src/layout/fit.ts)) follows the screen's aspect, never the user agent. Landscape gets the desktop frame. Portrait gets a phone layout with the hands at the bottom in thumb reach. A phone held sideways gets a rotate card.
 - **Simulation** (`src/sim/`) is headless and deterministic. It runs a fixed 120 Hz tick, judges input on event timestamps rather than frames, and uses seeded random streams per subsystem. A separate TypeScript config with no DOM types enforces that it never touches the renderer.
-- **Content** (dialogue and game data) is written in [ink](https://www.inklestudios.com/ink/) and YAML, then compiled and schema-validated at build time. The repository ships the compiled data, not the script sources.
-- **Tests:** Vitest unit tests for the simulation and layout, plus Playwright screenshot runs at desktop and phone sizes.
+- **Content** (dialogue and game data) is written in [ink](https://www.inklestudios.com/ink/) and YAML, then compiled and schema-validated at build time. The repository ships the compiled data, not the script sources; the compiler, the validator (`npm run content:check`) and its synthetic test fixtures are here.
+- **Tests:** Vitest unit tests for the simulation and layout, plus Playwright screenshot runs at desktop and phone sizes and a real-input check (`tools/shots/input.ts`): a keyboard, a mouse and a touchscreen each pour and serve a drink through the browser's own events.
 
 ```sh
 npm ci
