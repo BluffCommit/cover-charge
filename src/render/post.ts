@@ -3,6 +3,7 @@
 // Two builds of one shader: FULL (bloom + three dab fields) and LITE (no bloom
 // loop, one dab field) for budget phones.
 import { Filter, GlProgram, defaultFilterVert } from 'pixi.js';
+import { POST_FRAGMENT_PRECISION } from './post-gate';
 
 export interface PostPreset {
   wash: number;
@@ -160,6 +161,8 @@ export class PostChain {
         vertex: defaultFilterVert,
         fragment: fragment(tier),
         name: `cc-post-${tier}`,
+        // Never mediump: phones run it as 16-bit floats and the noise overflows to black (post-gate.ts).
+        preferredFragmentPrecision: POST_FRAGMENT_PRECISION,
       }),
       resources: {
         ccUniforms: {

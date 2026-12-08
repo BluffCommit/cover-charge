@@ -1,11 +1,12 @@
 // Wiring: layout, renderer, input, sim, audio, saves of state.taught, debug jump.
 // The only module that knows all the others.
-import { Application, Assets, type Texture } from 'pixi.js';
+import { Application, Assets, getMaxFragmentPrecision, type Texture } from 'pixi.js';
 import bundleJson from '../../content-dist/bundle.json';
 import type { Bundle } from '../content-runtime/schema';
 import { fit, BAR_COLOR, PHONE_STOPS, type Fit } from '../layout/fit';
 import { STOP_FOR } from '../layout/boxes';
 import { PostChain, PRESET_SPIKE, type Tier } from '../render/post';
+import { postAllowed } from '../render/post-gate';
 import { NightRenderer, type ViewState } from '../render/night';
 import { InputRouter } from '../input/input';
 import { GameAudio } from '../audio/audio';
@@ -45,7 +46,8 @@ function saveTaught(ids: Iterable<string>): void {
 
 export async function boot(): Promise<void> {
   const params = new URLSearchParams(location.search);
-  const FX = params.get('fx') !== '0';
+  // The post chain needs highp in the fragment stage; without it, draw the plain art (post-gate.ts).
+  const FX = params.get('fx') !== '0' && postAllowed(getMaxFragmentPrecision());
   const TIER: Tier = params.get('tier') === 'lite' ? 'lite' : 'full';
   const debugAt = params.has('debug') ? Number(params.get('debug')) : null;
   const debugPlan = params.get('bot') ?? 'reference';
