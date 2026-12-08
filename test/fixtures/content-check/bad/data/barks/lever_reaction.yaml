@@ -1,0 +1,2 @@
+# expect: E-SCHEMA
+- { id: reaction_b, bank: lever_reaction, speaker: generic_a, text: "[A reaction.]" }

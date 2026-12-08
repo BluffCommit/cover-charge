@@ -764,6 +764,9 @@ export function checkContent(input: CheckInput): CheckOutput {
     const b = r.row;
     const stem = (r.src.path.split('/').pop() ?? '').replace(/\.ya?ml$/, '');
     if (b.bank !== stem) add(r.src.path, pos(r, 'bank'), 'E-SCHEMA', `bank "${b.bank}" in barks/${stem}.yaml; a bank's rows live in barks/<bank>.yaml`);
+    if (b.bank === 'lever_reaction' && b.lever === undefined) add(r.src.path, pos(r, 'bank'), 'E-SCHEMA', 'a lever_reaction row names its lever (lever: <id>)');
+    if (b.bank !== 'lever_reaction' && b.lever !== undefined) add(r.src.path, pos(r, 'lever'), 'E-SCHEMA', `lever is for lever_reaction rows, not ${b.bank}`);
+    if (b.lever !== undefined) skip('levers in lever_reaction rows (no levers table read yet)', b.lever);
     if (b.when) cond(r, b.when, 'when');
     if (b.thread && haveThreads && !threadIds.has(b.thread) && !borrowed('threads', b.thread)) add(r.src.path, pos(r, 'thread'), 'E-REF-THREAD', `no thread "${b.thread}"`);
     const at = (o: number) => r.src.charAt([...r.at, 'text'], o);

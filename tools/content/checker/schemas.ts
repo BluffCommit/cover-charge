@@ -131,6 +131,8 @@ export const BARK_BANKS = [
   'last_call',
   // Lines played only by echo rows; the composer never draws from it at random.
   'echo',
+  // Generic stay talk: at most one line per generic customer after their last drink, outside the word budgets.
+  'stay_generic',
 ] as const;
 
 export const BarkSchema = z.strictObject({
@@ -145,6 +147,8 @@ export const BarkSchema = z.strictObject({
   // YAML reads an unquoted true or false as a boolean; both spellings mean the same here.
   truth: z.union([z.enum(['true', 'false', 'decoy']), z.boolean()]).optional(),
   thread: id.optional(),
+  // lever_reaction only, and required there: the lever the line answers (a levers.yaml id).
+  lever: id.optional(),
 });
 
 export const CrumbSchema = z.strictObject({

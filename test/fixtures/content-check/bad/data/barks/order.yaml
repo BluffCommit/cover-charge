@@ -1,2 +1,4 @@
 # expect: E-ORDER
 - { id: order_a, bank: order, speaker: generic_a, text: "[An order.]", order: [recipe_a@@bottle_a] }
+# expect: E-SCHEMA
+- { id: order_b, bank: order, speaker: generic_a, text: "[An order.]", lever: lever_a }
