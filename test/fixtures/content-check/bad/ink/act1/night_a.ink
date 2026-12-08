@@ -127,4 +127,6 @@ npc_a: [A claim to set right.]
 // expect: E-KNOT-HEADER W-ORPHAN-KNOT
 === no_kind_a ===
 npc_a: [A line.]
+// expect: E-REF-BARK
+npc_a: [A line.] #order:order_missing
 -> END

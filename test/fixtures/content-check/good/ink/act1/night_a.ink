@@ -54,7 +54,7 @@ npc_a: [Hola.] #lang:es #gloss:[Hello.]
 // to the option and keeps them out of its text.
 === exchange_a ===
 # kind:exchange
-generic_a: [beat] #tell:sniff
+generic_a: [beat] #tell:sniff #order:order_a
 #wait:serve
 generic_a: [An offer, {m:sir|f:madam}.] #spoken:deal_a
 * [Option flat. #stance:flat]

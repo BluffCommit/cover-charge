@@ -128,6 +128,8 @@ const LINE_TAGS: Record<string, TagRule> = {
   house: { value: 'id' },
   label: { value: 'id' },
   crumb: { value: 'id' },
+  // Puts a named customer's order bark up at this line; the knot's next #wait:serve holds for it.
+  order: { value: 'id' },
   seen: { value: 'id' },
   echo: { value: 'id' },
   intervene: { value: 'id' },
@@ -627,6 +629,13 @@ export function checkContent(input: CheckInput): CheckOutput {
       case 'echo':
         if (v && !echoIds.has(v) && !borrowed('echoes', v)) add(path, vpos, 'E-REF-ECHO', `no echo "${v}"`);
         break;
+      case 'order': {
+        if (!v || borrowed('barks', v)) break;
+        const b = barkById.get(v);
+        if (!barkIds.has(v)) add(path, vpos, 'E-REF-BARK', `no bark "${v}"`);
+        else if (b && b.bank !== 'order') add(path, vpos, 'E-TAG-VALUE', `#order:${v} is a ${b.bank} bark; #order names an order bark`);
+        break;
+      }
       case 'lever':
       case 'label':
       case 'intervene':
