@@ -401,6 +401,13 @@ export class GameAudio {
           this.tone(1600, 0.02, 'triangle', 0.04, d, t + 0.09);
         }
         break;
+      case 'method_ready':
+        // The tin is ready: ice settles against steel, three falling ticks and a short ring.
+        this.noise(0.05, 0.3, 'highpass', 3800, d, t + 0.1);
+        this.noise(0.04, 0.22, 'highpass', 4400, d, t + 0.2);
+        this.noise(0.03, 0.15, 'highpass', 5000, d, t + 0.28);
+        this.tone(1870, 0.28, 'triangle', 0.07, d, t + 0.1);
+        break;
       case 'shake_start':
         this.shakeNext = t;
         break;

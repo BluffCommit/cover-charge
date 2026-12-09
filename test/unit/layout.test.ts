@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { phoneBoxes, phoneLayout } from '../../src/layout/boxes';
 import { fit, modeFor, windowLeftFor } from '../../src/layout/fit';
 
 describe('layout mode', () => {
@@ -38,5 +39,24 @@ describe('fit', () => {
     expect(windowLeftFor(0)).toBe(-24);
     expect(windowLeftFor(220)).toBe(40);
     expect(windowLeftFor(1000)).toBe(304);
+  });
+});
+
+describe('phone shaker chalk', () => {
+  it('sits over the tin at the bottle chalk size, clear of the steel', () => {
+    for (const H of [640, 664, 720, 800, 844, 932]) {
+      const L = phoneLayout(H);
+      const pb = phoneBoxes(L);
+      const c = pb.chalk.shaker;
+      const bottle = pb.chalk.bottle(1);
+      expect([c.w, c.h]).toEqual([bottle.w, bottle.h]);
+      // Inside the tin's zone, left to right.
+      expect(c.x).toBeGreaterThanOrEqual(pb.glass.x);
+      expect(c.x + c.w).toBeLessThanOrEqual(pb.glass.x + pb.glass.w);
+      // The tin as the renderer draws it: its rim is below the chalk's middle at every height.
+      const s = Math.min(1.1, L.trayH / 64);
+      const tinTop = pb.glass.y + pb.glass.h - 4 - Math.min(46 * s, pb.glass.h - 12);
+      expect(c.y + c.h / 2).toBeLessThan(tinTop);
+    }
   });
 });

@@ -51,6 +51,8 @@ const TINTS = [0xffffff, 0xf3d6c6, 0xd9e2ff, 0xffe3b8, 0xcff2dc, 0xead0f3, 0xffd
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math.max(0, t));
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+/** The tin's ready pulse, 0..1, about 1.6 beats a second. */
+const tinPulse = (time: number) => 0.5 + 0.5 * Math.sin(time * Math.PI * 3.2);
 
 export class NightRenderer {
   private app: Application;
@@ -804,7 +806,7 @@ export class NightRenderer {
       this.t(`bkey.${i}`, String(i), s.x + 3, s.y + 6, 6, DIM);
       if (bt) this.t(`blab.${i}`, bt.label, s.x + s.w / 2, s.y + s.h - 12, 6, CREAM, { ax: 0.5 });
     }
-    this.outline(sim, (i) => D.slot(i), { x: D.build.x + 20, y: D.build.y + 20, w: 32, h: 54 });
+    this.outline(sim, (i) => D.slot(i), { x: D.build.x + 20, y: D.build.y + 20, w: 32, h: 54 }, v.time);
     this.meterMarks(sim, D.meter);
     this.judgeFlash(sim, D.meter.x + 12, D.meter.y + 20, 8);
     // Options.
@@ -861,7 +863,7 @@ export class NightRenderer {
       const bt = sim.bottleAt(i);
       if (bt) this.t(`blab.${i}`, bt.label, s.x + s.w / 2, s.y + s.h - 13, 9, CREAM, { ax: 0.5 });
     }
-    this.outline(sim, (i) => pb.slot(i), pb.glass);
+    this.outline(sim, (i) => pb.slot(i), pb.glass, v.time);
     this.meterMarks(sim, pb.meter);
     this.judgeFlash(sim, pb.meter.x + 14, pb.meter.y + 10, 12);
     if (sim.options) this.optionText(sim, pb.options, 12, 11, v);
@@ -886,12 +888,25 @@ export class NightRenderer {
     return row;
   }
 
-  /** The Learning outline: a thin cream line around the next needed object. */
-  private outline(sim: Shift, slot: (i: number) => Box, tin: Box): void {
+  /**
+   * The Learning outline: a thin cream line around the next needed object.
+   * On the tin it breathes until the shake starts, so the method step is not a still frame.
+   */
+  private outline(sim: Shift, slot: (i: number) => Box, tin: Box, time: number): void {
     const o = sim.outline();
     if (!o || !sim.inPlay) return;
     const b = o.kind === 'bottle' ? slot(o.slot) : tin;
-    this.ug.rect(this.X(b.x + 1), this.Y(b.y + 1), this.S(b.w - 2), this.S(b.h - 2)).stroke({ color: 0xf2e9d8, width: Math.max(1, this.S(0.6)), alpha: 0.85 });
+    const x = this.X(b.x + 1);
+    const y = this.Y(b.y + 1);
+    const w = this.S(b.w - 2);
+    const h = this.S(b.h - 2);
+    if (o.kind === 'tin' && !sim.shake) {
+      const k = tinPulse(time);
+      this.ug.rect(x, y, w, h).fill({ color: 0xf2e9d8, alpha: 0.1 * k });
+      this.ug.rect(x, y, w, h).stroke({ color: 0xf2e9d8, width: Math.max(1, this.S(0.6 + 1.6 * k)), alpha: 0.55 + 0.45 * k });
+      return;
+    }
+    this.ug.rect(x, y, w, h).stroke({ color: 0xf2e9d8, width: Math.max(1, this.S(0.6)), alpha: 0.85 });
   }
 
   /** Target tick and the Perfect and Good zones in chalk cream (N1–N3). */

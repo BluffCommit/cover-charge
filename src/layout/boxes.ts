@@ -116,7 +116,8 @@ export function phoneBoxes(L: PhoneLayout) {
       bottle: (n: number) => box(45 * (n - 1) + 2, L.railTop - 16, 41, 14),
       neighbour: box(290, 268, 60, 14),
       hands_busy: box(130, L.railTop + 26, 100, 14),
-      shaker: box(2, L.trayTop + L.trayH - 14, 41, 12),
+      // Over the tin's rim, on the dark of the tray, at the bottle chalk's size: at the tin's foot it was cream on steel.
+      shaker: box(2, L.trayTop + 1, 41, 14),
       register: box(164, L.bottomTop + 46, 96, 14),
       jar: box(60, L.bottomTop + 46, 96, 14),
       napkin_slot: box(36, 396, 60, 14),
