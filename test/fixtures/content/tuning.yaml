@@ -109,6 +109,9 @@ prologue:
   bag:
     path: fx_scene.answer
     background: { deflect: bg_a, warm: bg_b, flat: bg_c, redirect: bg_d, silence: bg_c }
+  props:
+    photo: { down: act_you }
+    letter: { in: act_a }
 
 backgrounds:
   bg_a: { bandMult: 1.10 }

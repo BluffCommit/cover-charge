@@ -1,0 +1,8 @@
+# Laid over the fixture night by the build's tests: the season rows a night can reach,
+# and the flags that are the night's own (the season registry does not list them).
+marks: { firstGood: flag_out_b }
+localFlags: [fx_pair_served, fx_heard]
+knots:
+  k_close1:
+    lines:
+      - { crumb: crumb_a }

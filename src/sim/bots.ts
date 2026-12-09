@@ -211,31 +211,48 @@ export interface ScenePlan {
 
 export const SCENE_REFERENCE: ScenePlan = { act: true, answer: 0, option: 0, name: 'Sam', f: false };
 
-/** Play a scene to its end with a scripted player. Returns every event. */
-export function playScene(scene: Scene, plan: Partial<ScenePlan> = {}, dt = TICK, limitSec = 900): SceneEvent[] {
-  const p = { ...SCENE_REFERENCE, ...plan };
-  const log: SceneEvent[] = [];
-  let intents: SceneIntent[] = [];
-  const stop = scene.now + limitSec;
-  while (!scene.done && scene.now < stop) {
-    const tEnd = scene.now + dt;
-    const due = intents.filter((i) => i.t <= tEnd);
-    intents = intents.filter((i) => i.t > tEnd);
-    for (const e of scene.step(dt, due)) {
-      log.push(e);
-      if (e.type === 'options' && e.on && scene.options) {
-        const o = scene.options;
-        if (o.hold) {
-          if (p.act) intents.push({ type: 'hold_start', target: 'option', t: e.t + 0.5 });
-        } else if (o.bag) {
-          if (p.answer !== null) intents.push({ type: 'option', index: p.answer, t: e.t + 1.0 });
-        } else if (p.option !== null) intents.push({ type: 'option', index: p.option, t: e.t + 0.6 });
-      }
-      if (e.type === 'wait' && e.on) {
-        intents.push({ type: 'identity', name: p.name, f: p.f, t: e.t + 0.4 });
-        intents.push({ type: 'hold_start', target: e.target, t: e.t + 0.6 });
+/** A scripted player for a scene: reacts to what the scene shows, a beat later. */
+export class SceneBot {
+  readonly scene: Scene;
+  readonly plan: ScenePlan;
+  readonly log: SceneEvent[] = [];
+  private intents: SceneIntent[] = [];
+
+  constructor(scene: Scene, plan: Partial<ScenePlan> = {}) {
+    this.scene = scene;
+    this.plan = { ...SCENE_REFERENCE, ...plan };
+  }
+
+  /** Run to a scene time, or to the scene's end if that comes first. */
+  runUntil(t: number, dt = TICK): void {
+    const scene = this.scene;
+    const p = this.plan;
+    while (!scene.done && scene.now < t - 1e-9) {
+      const tEnd = scene.now + dt;
+      const due = this.intents.filter((i) => i.t <= tEnd);
+      this.intents = this.intents.filter((i) => i.t > tEnd);
+      for (const e of scene.step(dt, due)) {
+        this.log.push(e);
+        if (e.type === 'options' && e.on && scene.options) {
+          const o = scene.options;
+          if (o.hold) {
+            if (p.act) this.intents.push({ type: 'hold_start', target: 'option', t: e.t + 0.5 });
+          } else if (o.bag) {
+            if (p.answer !== null) this.intents.push({ type: 'option', index: p.answer, t: e.t + 1.0 });
+          } else if (p.option !== null) this.intents.push({ type: 'option', index: p.option, t: e.t + 0.6 });
+        }
+        if (e.type === 'wait' && e.on) {
+          this.intents.push({ type: 'identity', name: p.name, f: p.f, t: e.t + 0.4 });
+          this.intents.push({ type: 'hold_start', target: e.target, t: e.t + 0.6 });
+        }
       }
     }
   }
-  return log;
+}
+
+/** Play a scene to its end with a scripted player. Returns every event. */
+export function playScene(scene: Scene, plan: Partial<ScenePlan> = {}, dt = TICK, limitSec = 900): SceneEvent[] {
+  const bot = new SceneBot(scene, plan);
+  bot.runUntil(scene.now + limitSec, dt);
+  return bot.log;
 }

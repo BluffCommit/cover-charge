@@ -118,6 +118,12 @@ export class Scene {
   hold: { target: string; from: number; until: number } | null = null;
   /** Every #act played, in order, for the renderer. */
   acts: Array<{ who: string; id: string; t: number }> = [];
+  /** Every #tell played, in order. */
+  tells: Array<{ who: string; id: string; t: number }> = [];
+  /** When the scene's last line is over and the room starts to go dark. */
+  endFrom: number | null = null;
+  /** When the letter was signed. */
+  signedAt: number | null = null;
   faces: Record<string, string> = {};
   flags: Record<string, boolean>;
   events: string[] = [];
@@ -251,6 +257,7 @@ export class Scene {
     const s = this.runner.next();
     if (s.kind === 'end') {
       this.state = 'ending';
+      this.endFrom = this.now;
       this.nextAt = this.now + this.p.endHold;
       return;
     }
@@ -273,6 +280,7 @@ export class Scene {
           this.emit({ type: 'act', who, id: v });
           break;
         case 'tell':
+          this.tells.push({ who, id: v.split('@')[0] as string, t: this.now });
           this.emit({ type: 'tell', who, id: v.split('@')[0] as string });
           break;
         case 'expr':
@@ -451,6 +459,7 @@ export class Scene {
     if (!w) return;
     this.wait = null;
     this.signed = true;
+    this.signedAt = this.now;
     this.emit({ type: 'wait', on: false, target: w.target });
     this.emit({ type: 'signed', name: this.name, f: this.f });
     this.state = 'play';

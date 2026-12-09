@@ -44,6 +44,8 @@ export const TuningSchema = z.strictObject({
     holdSec: pos, endHold: pos, nameMax: z.number().int().positive(), wordBudget: pos,
     /** The strip whose picked stance is the background: the story path its choices sit under. */
     bag: z.strictObject({ path: z.string().min(1), background: z.record(id, id) }),
+    /** Things on the table and the acts that move them: prop -> verb -> act id. */
+    props: z.record(id, z.record(id, id)),
   }),
   backgrounds: z.record(id, z.strictObject({ bandMult: pos })),
   echo: z.strictObject({ barkDelay: pos }),

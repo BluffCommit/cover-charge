@@ -26,7 +26,7 @@ ui:
   hold: { desktop: "hold", phone: "hold" }
 prologue:
   dateCard: "[scene date]"
-  speakers: { one: ONE, two: TWO, you: YOU }
+  speakers: { npc_a: ONE, npc_b: TWO, you: YOU }
   letter:
     dear: "[dear {sal} {name}]"
     mr: "[m]"

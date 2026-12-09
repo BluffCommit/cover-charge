@@ -393,6 +393,11 @@ export class Shift {
     }
   }
 
+  /** Answer a content condition against the night as it stands (what the story's test() reads). */
+  test(condition: string): boolean {
+    return testExpr(condition, this.resolve);
+  }
+
   result(): ShiftResult {
     return {
       night: this.night.id,

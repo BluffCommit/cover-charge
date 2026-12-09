@@ -1,0 +1,13 @@
+# Appended to the good fixture's beats.yaml by the build's tests: the opening scene's beat.
+- id: fx_scene
+  knot: fx_scene
+  part: prologue
+  tag: fixed
+  opens: 1984-01-01
+  latest: 1984-01-01
+  gate: "true"
+  defaultForm: { none: "[It always plays.]" }
+  placement: all_hands
+  venue: offshift
+  slot: moment
+  flagsOut: [flag_out_a]

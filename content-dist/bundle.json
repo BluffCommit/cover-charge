@@ -1,6 +1,6 @@
 {
  "version": 2,
- "hash": "d21ec6ad",
+ "hash": "b7ebe7f1",
  "tuning": {
   "speech": {
    "wordSec": 0.38,
@@ -140,6 +140,24 @@
      "flat": "watcher",
      "redirect": "rock_bottom",
      "silence": "watcher"
+    }
+   },
+   "props": {
+    "photo": {
+     "in": "kessler_photo_across",
+     "down": "you_photo_facedown",
+     "look": "marsh_looks_photo"
+    },
+    "letter": {
+     "in": "feld_letter_across",
+     "sign": "you_sign_letter"
+    },
+    "notebook": {
+     "write": "kessler_writes",
+     "show": "kessler_shows_notebook"
+    },
+    "cup": {
+     "lift": "marsh_drinks"
     }
    }
   },

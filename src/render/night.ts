@@ -57,7 +57,7 @@ const tinPulse = (time: number) => 0.5 + 0.5 * Math.sin(time * Math.PI * 3.2);
 export class NightRenderer {
   private app: Application;
   private tex: Textures;
-  readonly post: PostChain;
+  post: PostChain;
   private world = new Container();
   private plate = new Sprite();
   private bustLayer = new Container();
@@ -70,6 +70,8 @@ export class NightRenderer {
   private ug = new Graphics();
   private overlay = new Graphics();
   private text = new TextPool();
+  /** Words that sit over the fades: the cards, the pause, the gate. */
+  private top = new TextPool();
   private busts = new Map<string, Sprite>();
   private fit: Fit | null = null;
   private pl: PhoneLayout | null = null;
@@ -88,8 +90,21 @@ export class NightRenderer {
     this.tex = tex;
     this.post = post;
     this.world.addChild(this.plate, this.bustLayer, this.shapes, this.counter, this.wg);
-    this.ui.addChild(this.ug, this.text.layer, this.overlay);
+    this.ui.addChild(this.ug, this.text.layer, this.overlay, this.top.layer);
     app.stage.addChild(this.view, this.ui);
+  }
+
+  set visible(on: boolean) {
+    this.view.visible = on;
+    this.ui.visible = on;
+  }
+
+  /** Swap the post chain (the tier changed); the night's grade is applied again on the next frame. */
+  setPost(post: PostChain): void {
+    this.post = post;
+    this.presetKey = '';
+    this.view.filters = this.fx ? [post.filter] : [];
+    if (this.fit) post.setScale(this.fit.scale * (window.devicePixelRatio || 1));
   }
 
   resize(f: Fit): void {
@@ -110,7 +125,9 @@ export class NightRenderer {
       this.counter.position.set(0, COUNTER_Y);
     }
     this.text.clear();
+    this.top.clear();
     this.ui.addChildAt(this.text.layer, 1);
+    this.ui.addChild(this.top.layer);
   }
 
   get phone(): PhoneBoxes | null {
@@ -156,12 +173,23 @@ export class NightRenderer {
     this.text.draw(key, str, this.X(x), this.Y(y), this.S(size), fill, opts);
   }
 
+  /** Text over the fades (the overlay would cover the ordinary text layer). */
+  private tt(key: string, str: string, x: number, y: number, size: number, fill = CREAM, o: { ax?: number; ay?: number; alpha?: number; wrap?: number } = {}): void {
+    const opts: { ax?: number; ay?: number; alpha?: number; wrap?: number } = {};
+    if (o.ax !== undefined) opts.ax = o.ax;
+    if (o.ay !== undefined) opts.ay = o.ay;
+    if (o.alpha !== undefined) opts.alpha = o.alpha;
+    if (o.wrap !== undefined) opts.wrap = this.S(o.wrap);
+    this.top.draw(key, str, this.X(x), this.Y(y), this.S(size), fill, opts);
+  }
+
   // ------------------------------------------------------------------- frame
 
   draw(sim: Shift | null, v: ViewState): void {
     const f = this.fit;
     if (!f || !this.rt || f.mode === 'rotate') return;
     this.text.begin();
+    this.top.begin();
     this.ug.clear();
     this.overlay.clear();
     this.wg.clear();
@@ -175,6 +203,7 @@ export class NightRenderer {
     this.app.renderer.render({ container: this.world, target: this.rt });
     this.drawOverlays(sim, v);
     this.text.end();
+    this.top.end();
   }
 
   private grade(sim: Shift): void {
@@ -665,27 +694,27 @@ export class NightRenderer {
     if (sim.now < 0) {
       const k = sim.now < -sim.tuning.intro.fade ? 1 : -sim.now / sim.tuning.intro.fade;
       o.rect(this.X(0), this.Y(0), this.S(W), this.S(H)).fill({ color: 0x000000, alpha: k });
-      if (sim.now < -sim.tuning.intro.fade) this.t('datecard', sim.night.dateCard, W / 2, H / 2, this.pb ? 22 : 16, CREAM, { ax: 0.5, ay: 0.5 });
+      if (sim.now < -sim.tuning.intro.fade) this.tt('datecard', sim.night.dateCard, W / 2, H / 2, this.pb ? 22 : 16, CREAM, { ax: 0.5, ay: 0.5 });
     }
     const cs = sim.close;
     if (cs && (cs.step === 'fade' || cs.step === 'card')) {
       const k = cs.step === 'fade' ? clamp01((sim.now - cs.stepAt) / sim.tuning.close.fade) : 1;
       o.rect(this.X(0), this.Y(0), this.S(W), this.S(H)).fill({ color: 0x000000, alpha: k });
       if (cs.step === 'card') {
-        this.t('nextcard', sim.night.nextCard, W / 2, H / 2 - (this.pb ? 30 : 20), this.pb ? 22 : 16, CREAM, { ax: 0.5, ay: 0.5 });
+        this.tt('nextcard', sim.night.nextCard, W / 2, H / 2 - (this.pb ? 30 : 20), this.pb ? 22 : 16, CREAM, { ax: 0.5, ay: 0.5 });
         if (sim.now - cs.stepAt > 2) {
           const st = sim.bundle.strings.ui;
-          this.t('nightend', st.nightEnd, W / 2, H / 2 + (this.pb ? 20 : 10), this.pb ? 13 : 9, AMBER, { ax: 0.5, ay: 0.5 });
-          this.t('notepad', sim.notepad(), W / 2, H / 2 + (this.pb ? 50 : 26), this.pb ? 11 : 7, DIM, { ax: 0.5, ay: 0.5, wrap: this.pb ? 320 : 400 });
-          this.t('replay', this.pb ? st.replay.phone : st.replay.desktop, W / 2, H / 2 + (this.pb ? 90 : 46), this.pb ? 12 : 8, CREAM, { ax: 0.5, ay: 0.5, alpha: 0.6 + 0.4 * Math.sin(v.time * 3) });
+          this.tt('nightend', st.nightEnd, W / 2, H / 2 + (this.pb ? 20 : 10), this.pb ? 13 : 9, AMBER, { ax: 0.5, ay: 0.5 });
+          this.tt('notepad', sim.notepad(), W / 2, H / 2 + (this.pb ? 50 : 26), this.pb ? 11 : 7, DIM, { ax: 0.5, ay: 0.5, wrap: this.pb ? 320 : 400 });
+          this.tt('replay', this.pb ? st.replay.phone : st.replay.desktop, W / 2, H / 2 + (this.pb ? 90 : 46), this.pb ? 12 : 8, CREAM, { ax: 0.5, ay: 0.5, alpha: 0.6 + 0.4 * Math.sin(v.time * 3) });
         }
       }
     }
     if (v.paused) {
       o.rect(this.X(0), this.Y(0), this.S(W), this.S(H)).fill({ color: 0x0c0810, alpha: 0.6 });
       const st = sim.bundle.strings.ui;
-      this.t('paused', st.paused, W / 2, H / 2 - 10, this.pb ? 22 : 16, CREAM, { ax: 0.5, ay: 0.5 });
-      this.t('resume', this.pb ? st.resume.phone : st.resume.desktop, W / 2, H / 2 + 14, this.pb ? 12 : 8, DIM, { ax: 0.5, ay: 0.5 });
+      this.tt('paused', st.paused, W / 2, H / 2 - 10, this.pb ? 22 : 16, CREAM, { ax: 0.5, ay: 0.5 });
+      this.tt('resume', this.pb ? st.resume.phone : st.resume.desktop, W / 2, H / 2 + 14, this.pb ? 12 : 8, DIM, { ax: 0.5, ay: 0.5 });
     }
     void ug;
   }
@@ -697,10 +726,11 @@ export class NightRenderer {
   }
 
   /** Start gate text (needs strings; the app passes them before a sim exists). */
-  drawGate(label: string): void {
+  drawGate(label: string, title = ''): void {
     const f = this.fit;
     if (!f || f.mode === 'rotate') return;
-    this.t('gate', label, f.W / 2, f.H / 2, this.pb ? 16 : 11, CREAM, { ax: 0.5, ay: 0.5 });
+    if (title) this.tt('gate.title', title, f.W / 2, f.H / 2 - (this.pb ? 34 : 24), this.pb ? 30 : 24, PINK, { ax: 0.5, ay: 0.5 });
+    this.tt('gate', label, f.W / 2, f.H / 2 + (title ? (this.pb ? 14 : 10) : 0), this.pb ? 16 : 11, CREAM, { ax: 0.5, ay: 0.5 });
   }
 
   /** Words of one utterance laid out in rows; returns rows used. */

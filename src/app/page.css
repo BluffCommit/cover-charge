@@ -57,3 +57,101 @@ body {
 #rotate[hidden] {
   display: none;
 }
+
+/* The top of the letter: a salutation and a name, typed onto the paper. */
+#letter {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  box-sizing: border-box;
+  color: #2a1a24;
+  font-family: 'Pixelify Sans', monospace;
+  white-space: nowrap;
+}
+
+#letter[hidden] {
+  display: none;
+}
+
+#letter button,
+#letter input {
+  font: inherit;
+  color: inherit;
+  height: 100%;
+  max-height: 2.6em;
+  min-height: 1.5em;
+  margin: 0;
+  box-sizing: border-box;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #2a1a24;
+  border-radius: 0;
+  outline: none;
+  touch-action: manipulation;
+}
+
+#letter button {
+  padding: 0 0.35em;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+#letter button[aria-pressed='true'] {
+  opacity: 1;
+  border-bottom-width: 2px;
+  background: rgba(28, 42, 90, 0.12);
+}
+
+#letter input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 4em;
+  padding: 0 0.2em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#letter input::placeholder {
+  color: #2a1a24;
+  opacity: 0.4;
+}
+
+#letter button:focus-visible,
+#letter input:focus-visible {
+  background: rgba(28, 42, 90, 0.12);
+}
+
+#letter.refused {
+  animation: letter-refused 0.3s linear;
+}
+
+@keyframes letter-refused {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #letter.refused {
+    animation: none;
+  }
+}
+
+/* ?diag=1 */
+#diag {
+  position: fixed;
+  left: 4px;
+  top: 4px;
+  z-index: 20;
+  margin: 0;
+  padding: 4px 6px;
+  background: rgba(12, 8, 16, 0.78);
+  color: #9fe3ff;
+  font: 10px/1.3 ui-monospace, Menlo, Consolas, monospace;
+  pointer-events: none;
+}

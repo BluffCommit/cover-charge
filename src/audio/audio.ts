@@ -4,6 +4,7 @@
 // can hear, hands and effects) into one compressor.
 import type { Shift } from '../sim/shift';
 import type { SimEvent } from '../sim/types';
+import type { Scene, SceneEvent } from '../sim/scene';
 
 type Wave = OscillatorType;
 
@@ -50,6 +51,9 @@ interface Loop {
   osc: OscillatorNode | null;
   oscGain: GainNode | null;
 }
+
+/** #sfx ids the synth can stand in for with the fluorescent hum. */
+const ROOM_TONES: ReadonlySet<string> = new Set(['room_fluorescent_hum']);
 
 export class GameAudio {
   private ac: AudioContext | null = null;
@@ -373,6 +377,91 @@ export class GameAudio {
         /* never throw from audio */
       }
     }
+  }
+
+  // -------------------------------------------------------------------- scene
+
+  /** A scene away from the bar (the prologue): voices, the things done, the room's own sound. */
+  sceneEvents(events: readonly SceneEvent[], scene: Scene): void {
+    if (!this.ac || this.paused) return;
+    for (const e of events) {
+      try {
+        this.sceneEvent(e, scene);
+      } catch {
+        /* never throw from audio */
+      }
+    }
+  }
+
+  /** The scene is over: its room tone goes with it. */
+  sceneEnd(): void {
+    if (this.hum && this.ac) this.hum.gain.setTargetAtTime(0, this.ac.currentTime, 0.3);
+  }
+
+  private sceneEvent(e: SceneEvent, scene: Scene): void {
+    const d = this.dry;
+    switch (e.type) {
+      case 'word': {
+        const u = scene.utterances.find((x) => x.id === e.utt);
+        if (u) this.sceneWord(u.speaker, u.words[e.index]?.text ?? '');
+        break;
+      }
+      case 'sfx':
+        // Room tones this build can make; any other id is silent until its asset exists.
+        if (ROOM_TONES.has(e.id) && this.hum && this.ac) this.hum.gain.setTargetAtTime(0.03, this.ac.currentTime, 0.6);
+        break;
+      case 'act':
+        this.noise(0.22, 0.05, 'bandpass', 1800, d, 0, 700, 0.8);
+        break;
+      case 'hold':
+        if (e.on) this.tone(220, 0.5, 'triangle', 0.04, d, 0, 330);
+        break;
+      case 'option_pick':
+        if (!e.silence) this.tone(520, 0.06, 'square', 0.05, d);
+        break;
+      case 'refused':
+        this.tone(140, 0.12, 'square', 0.05, d);
+        break;
+      case 'signed':
+        this.noise(0.5, 0.07, 'bandpass', 3200, d, 0, 1600, 2);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private sceneWord(speaker: string, word: string): void {
+    const ac = this.ac;
+    if (!ac || !this.dry) return;
+    const h = hashStr(speaker);
+    const base = 120 + (h % 90);
+    const step = 1.06 + ((h >>> 8) % 4) * 0.06;
+    const n = (this.wordCount.get(speaker) ?? 0) + 1;
+    this.wordCount.set(speaker, n);
+    const f = n % 2 ? base * step : base;
+    const next = n % 2 ? base : base * step;
+    const t = ac.currentTime;
+    const o = ac.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 0.5 + next * 0.5, t + 0.22);
+    const b = ac.createBiquadFilter();
+    b.type = 'bandpass';
+    b.frequency.value = 600 + ((word.charCodeAt(word.length - 1) || 60) * 13) % 900;
+    b.Q.value = 3.5;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.3, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+    o.connect(b);
+    b.connect(g);
+    g.connect(this.dry);
+    o.start(t);
+    o.stop(t + 0.3);
+    o.onended = () => {
+      b.disconnect();
+      g.disconnect();
+    };
   }
 
   private event(e: SimEvent, sim: Shift): void {

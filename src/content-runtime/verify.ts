@@ -149,6 +149,13 @@ export function sceneProblems(chunk: InkChunk, knot: string, bundle: Bundle, bud
       out.push(`knot ${knot}: condition does not parse: ${(x as Error).message}`);
     }
   }
+  // Every act a prop waits for is one the scene plays.
+  const acts = new Set<string>();
+  for (const t of walk.lineTags) if (t.name === 'act' && t.value) acts.add(t.value);
+  for (const p of walk.points) for (const o of p.options) for (const t of o.tags) if (t.name === 'act' && t.value) acts.add(t.value);
+  for (const [prop, verbs] of Object.entries(bundle.tuning.prologue.props)) {
+    for (const [verb, act] of Object.entries(verbs)) if (!acts.has(act)) out.push(`knot ${knot}: tuning.prologue.props.${prop}.${verb} names #act:${act}, which the scene never plays`);
+  }
   for (const p of walk.points) {
     if (p.silences !== 1) out.push(`knot ${knot}: the choice point at ${p.path} has ${p.silences} silence options (exactly 1)`);
     for (const o of p.options) if (o.words > 10) out.push(`knot ${knot}: option "${o.text.slice(0, 16)}…" is ${o.words} words (at most 10)`);
