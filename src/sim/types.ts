@@ -81,6 +81,9 @@ export type SimEventBody =
   | { type: 'option_pick'; index: number }
   | { type: 'close'; step: CloseStep }
   | { type: 'tape_torn' }
-  | { type: 'flag'; name: string; value: string | number | boolean };
+  | { type: 'flag'; name: string; value: string | number | boolean }
+  /** A same-scene echo row plays (its bark follows; `state` is a face or a behaviour). */
+  | { type: 'echo'; id: string; state: string | null }
+  | { type: 'crumb'; id: string };
 
 export type SimEvent = SimEventBody & { t: number };

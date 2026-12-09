@@ -38,6 +38,17 @@ export const TuningSchema = z.strictObject({
   }),
   intro: z.strictObject({ card: pos, fade: pos }),
   camera: z.strictObject({ panMs: pos }),
+  /** The prologue scene: card, pauses, strips and holds. */
+  prologue: z.strictObject({
+    card: pos, fade: pos, beat: pos, bareBeat: pos, lineGap: pos, stripTimeout: pos, bagTimeout: pos,
+    holdSec: pos, endHold: pos, nameMax: z.number().int().positive(), wordBudget: pos,
+    /** The strip whose picked stance is the background: the story path its choices sit under. */
+    bag: z.strictObject({ path: z.string().min(1), background: z.record(id, id) }),
+  }),
+  backgrounds: z.record(id, z.strictObject({ bandMult: pos })),
+  echo: z.strictObject({ barkDelay: pos }),
+  /** The frame-time watch that drops the full post chain to lite. */
+  perf: z.strictObject({ p95Ms: pos, windowS: pos }),
 });
 
 export const BottleSchema = z.strictObject({
@@ -86,6 +97,15 @@ export const StringsSchema = z.strictObject({
     money: z.string(),
     nightEnd: z.string(),
     replay: Platformed,
+    title: z.string(),
+    begin: Platformed,
+    back: Platformed,
+    hold: Platformed,
+  }),
+  prologue: z.strictObject({
+    dateCard: z.string(),
+    speakers: z.record(id, z.string()),
+    letter: z.strictObject({ dear: z.string(), mr: z.string(), ms: z.string(), nameHint: z.string(), sign: Platformed, signed: z.string() }),
   }),
 });
 
@@ -102,6 +122,8 @@ export const LineSchema = z.strictObject({
   who: z.string().min(1),
   text: z.string().min(1),
   anchors: z.array(AnchorSchema).optional(),
+  /** A crumb the player holds once this line has played. */
+  crumb: id.optional(),
 });
 
 const OptionsSchema = z.strictObject({
@@ -153,6 +175,12 @@ export const ArrivalSchema = z.strictObject({
 
 export const NightSchema = z.strictObject({
   id,
+  /** The night's calendar date, YYYY-MM-DD (conditions read it as `date`). */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** Night flags the engine sets by itself. */
+  marks: z.strictObject({ firstGood: id.optional() }).optional(),
+  /** Night values kept under flag.<id> that the season flag registry does not carry. */
+  localFlags: z.array(id).optional(),
   dateCard: z.string(),
   nextCard: z.string(),
   preset: z.string(),
@@ -179,11 +207,54 @@ export const NightSchema = z.strictObject({
     heard: z.array(z.string().regex(/^[a-z0-9_]+\.[A-Za-z0-9_]+$/)),
     candidates: z.array(z.strictObject({ anchor: id, name: z.string() })),
     blank: z.string(),
+    /** The thread whose report takes the pick as its Who. */
+    thread: id.optional(),
+    /** Flags set by the pick, by anchor. */
+    sets: z.record(id, id).optional(),
   }),
 });
 
-export const BundleSchema = z.strictObject({
+/** Season rows night one plays, picked by the build from the season tables. */
+export const SeasonBarkSchema = z.strictObject({ bank: id, speaker: id, text: z.string().min(1), when: z.string().optional() });
+export const SeasonEchoSchema = z.strictObject({
+  id,
+  /** The flag whose setting triggers the row. */
+  flag: id,
+  when: z.string().optional(),
+  speaker: id,
+  bark: id,
+  state: id.optional(),
+  once: z.boolean(),
+});
+export const SeasonSchema = z.strictObject({
+  barks: z.record(id, SeasonBarkSchema),
+  echoes: z.array(SeasonEchoSchema),
+  crumbs: z.record(id, z.strictObject({ label: z.string().min(1) })),
+  /** Story-event rows named by the shipped ink (numbers live here, never in story text). */
+  events: z.record(id, z.record(z.string(), z.unknown())),
+  /** Flags the shipped content may set or read. */
+  flags: z.array(id),
+});
+
+/** A compiled ink chunk: the inkjs story, its knots' header tags and its measured words. */
+export const InkChunkSchema = z.strictObject({
   version: z.literal(1),
+  chunk: id,
+  knots: z.record(id, z.strictObject({ kind: id, once: z.boolean(), acceptBump: z.boolean() })),
+  /** On-screen words on each knot's longest path. */
+  words: z.record(id, z.number().int().nonnegative()),
+  story: z.looseObject({ inkVersion: z.number(), root: z.array(z.unknown()) }),
+});
+
+export const ManifestSchema = z.strictObject({
+  version: z.literal(1),
+  /** The validator that built and checked the bundles. */
+  validator: z.string().min(1),
+  files: z.record(z.string().regex(/^[a-z0-9_/.-]+\.json$/), z.strictObject({ sha256: z.string().regex(/^[0-9a-f]{64}$/), bytes: z.number().int().positive() })),
+});
+
+export const BundleSchema = z.strictObject({
+  version: z.literal(2),
   /** FNV-1a of the canonical JSON of the other fields, as hex. */
   hash: z.string().regex(/^[0-9a-f]{8}$/),
   tuning: TuningSchema,
@@ -192,6 +263,9 @@ export const BundleSchema = z.strictObject({
   nights: z.record(id, NightSchema),
   /** Words per night excluding barks, longest path. */
   words: z.record(id, z.number().int().nonnegative()),
+  season: SeasonSchema,
+  /** The prologue: its ink chunk and the knot that plays. */
+  prologue: z.strictObject({ chunk: id, knot: id }).nullable(),
 });
 
 export type Tuning = z.infer<typeof TuningSchema>;
@@ -206,3 +280,10 @@ export type Cue = z.infer<typeof CueSchema>;
 export type Arrival = z.infer<typeof ArrivalSchema>;
 export type Night = z.infer<typeof NightSchema>;
 export type Bundle = z.infer<typeof BundleSchema>;
+export type Season = z.infer<typeof SeasonSchema>;
+export type SeasonEcho = z.infer<typeof SeasonEchoSchema>;
+export type InkChunk = z.infer<typeof InkChunkSchema>;
+export type Manifest = z.infer<typeof ManifestSchema>;
+
+/** Bumped whenever a rule of the build or of content:verify changes. */
+export const VALIDATOR_VERSION = 'm1.1';

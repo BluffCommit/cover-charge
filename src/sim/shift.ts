@@ -3,7 +3,7 @@
 // a timer at an exact sim time, so results do not depend on the tick size.
 import type { Arrival, Bundle, Cue, Knot, Line, Night, Recipe, Tuning } from '../content-runtime/schema';
 import { STATIONS, type ChalkId, type StationId } from '../content-runtime/ids';
-import { evalExpr, parseExpr, truthy, type Expr, type Value } from '../content-runtime/expr';
+import { evalExpr, parseExpr, testExpr, truthy, type Expr, type Value } from '../content-runtime/expr';
 import { resolveMarkup } from '../content-runtime/text';
 import { isCaptured, lineEnd, timeLine, type Hold, type TimedWord } from './listen';
 import { drinkQuality, judgePour, type DrinkQuality, type PourSpec, type StepGrade } from './pour';
@@ -16,6 +16,22 @@ export interface ShiftOptions {
   taught?: readonly string[];
   gender?: 'm' | 'f';
   seed?: number;
+  /** The background chosen in the prologue (a row of tuning.backgrounds). */
+  background?: string | null;
+  /** Flags carried into the night. */
+  flags?: Readonly<Record<string, Value>>;
+  name?: string;
+}
+
+/** What a finished night hands back to the save. */
+export interface ShiftResult {
+  night: string;
+  flags: Record<string, Value>;
+  crumbs: string[];
+  notes: Array<{ id: string; anchors: string[] }>;
+  /** Filed Who per thread ('none' for a slot left empty). */
+  report: Record<string, { who: string }>;
+  slip: string | null;
 }
 
 export interface Customer {
@@ -156,6 +172,10 @@ export class Shift {
   readonly tuning: Tuning;
   readonly speech: Tuning['speech'];
   readonly gender: 'm' | 'f';
+  readonly background: string | null;
+  readonly playerName: string;
+  /** Every pour and shake band is the tier's band times this (onboarding, and the background's hands). */
+  readonly bandMult: number;
 
   now: number;
   phase: Phase = 'card';
@@ -180,6 +200,14 @@ export class Shift {
   flags: Record<string, Value> = {};
   heardAnchors = new Map<string, string>();
   notes: Array<{ id: string; anchors: string[] }> = [];
+  /** Crumbs the player holds: a line that carries one files it when it has played. */
+  crumbs: string[] = [];
+  /** The Who filed per thread at the napkin. */
+  report: Record<string, { who: string }> = {};
+  /** The grade of the last drink the player served each customer (Lalo's pour is not a serve). */
+  servedGrade: Record<string, DrinkQuality> = {};
+  /** The echo row playing its behaviour state now (a face held a beat). */
+  echoState: { id: string; state: string | null; at: number } | null = null;
   close: CloseState | null = null;
   stake: Stake | null = null;
   score = 0;
@@ -203,6 +231,9 @@ export class Shift {
   private firstWalkoutDone = false;
   private lastBarkEnd: { cid: string; t: number } | null = null;
   private uttSeq = 0;
+  private echoesPlayed = new Set<string>();
+  /** The drink being built holds a pour judged Good or better. */
+  private goodPour = false;
 
   constructor(bundle: Bundle, opts: ShiftOptions = {}) {
     this.bundle = bundle;
@@ -212,6 +243,10 @@ export class Shift {
     this.tuning = bundle.tuning;
     this.speech = bundle.tuning.speech;
     this.gender = opts.gender ?? 'm';
+    this.background = opts.background ?? null;
+    this.playerName = opts.name ?? '';
+    this.flags = { ...(opts.flags ?? {}) };
+    this.bandMult = this.tuning.onboarding.bandMult * (this.background ? (this.tuning.backgrounds[this.background]?.bandMult ?? 1) : 1);
     this.taught = new Set(opts.taught ?? []);
     this.zoneDelay = this.tuning.helpers.wiliSet;
     this.now = -(this.tuning.intro.card + this.tuning.intro.fade);
@@ -331,8 +366,42 @@ export class Shift {
   }
 
   private setFlag(name: string, value: Value): void {
+    const was = this.flags[name];
     this.flags[name] = value;
     this.emit({ type: 'flag', name, value });
+    if (value === true && was !== true) this.echoes(name);
+  }
+
+  /** Same-scene echo rows keyed on a flag: each plays its bark a beat after the flag is set. */
+  private echoes(flag: string): void {
+    for (const e of this.bundle.season.echoes) {
+      if (e.flag !== flag || (e.once && this.echoesPlayed.has(e.id))) continue;
+      if (e.when && !testExpr(e.when, this.resolve)) continue;
+      const bark = this.bundle.season.barks[e.bark];
+      if (!bark || (bark.when && !testExpr(bark.when, this.resolve))) continue;
+      this.echoesPlayed.add(e.id);
+      this.at(this.now + this.tuning.echo.barkDelay, () => {
+        if (!this.inPlay) return;
+        const ch: Channel = 'staff';
+        const start = Math.max(this.now, ...this.utterances.filter((u) => u.channel === ch && u.end > this.now).map((u) => u.end + this.speech.lineGap));
+        this.at(start, () => {
+          this.echoState = { id: e.id, state: e.state ?? null, at: this.now };
+          this.emit({ type: 'echo', id: e.id, state: e.state ?? null });
+        });
+        this.say({ channel: ch, speaker: e.speaker, cid: null, text: bark.text, knot: e.bark, lineId: null, cue: null, free: true, bark: true, anchors: [], start });
+      });
+    }
+  }
+
+  result(): ShiftResult {
+    return {
+      night: this.night.id,
+      flags: { ...this.flags },
+      crumbs: [...this.crumbs],
+      notes: this.notes.map((n) => ({ id: n.id, anchors: [...n.anchors] })),
+      report: Object.fromEntries(Object.entries(this.report).map(([k, v]) => [k, { ...v }])),
+      slip: this.close?.slipText ?? null,
+    };
   }
 
   // ----------------------------------------------------------------- queries
@@ -412,10 +481,10 @@ export class Shift {
    */
   meter(): { target: number; perfect: number; good: number; max: number; held: number | null; shake: boolean } | null {
     const p = this.tuning.pour;
-    const band = (tier: string) => (this.tuning.tiers[tier]?.perfect ?? 0.2) * this.tuning.onboarding.bandMult;
+    const band = (tier: string) => (this.tuning.tiers[tier]?.perfect ?? 0.2) * this.bandMult;
     const shakeSpec = () => {
       const m = this.tuning.methods['shake'] ?? { perfect: 0.18, targetSec: 1.2 };
-      const half = m.perfect * this.tuning.onboarding.bandMult;
+      const half = m.perfect * this.bandMult;
       return { target: m.targetSec, perfect: half, good: 2 * half, max: m.targetSec + 2 * half + p.autoReleaseExtra };
     };
     if (this.shake) return { ...shakeSpec(), held: this.now - this.shake.t0, shake: true };
@@ -735,7 +804,7 @@ export class Shift {
 
   private bandFor(tier: string): number {
     const t = this.tuning.tiers[tier] ?? this.tuning.tiers['well'];
-    return (t?.perfect ?? 0.2) * this.tuning.onboarding.bandMult;
+    return (t?.perfect ?? 0.2) * this.bandMult;
   }
 
   private pourStart(slot: number, t: number): void {
@@ -809,6 +878,7 @@ export class Shift {
     this.judgeFlash = { grade, at: t };
     if (grade !== 'miss') this.chalkOff('bottle', true);
     if (!b) return;
+    if (grade !== 'miss' && !pr.wrong && pr.stepIndex !== null) this.goodPour = true;
     b.poured.push({ slot: pr.slot, counts: Math.min(held / this.tuning.pour.countSec, pr.spec.counts * 1.4) });
     b.steps.push({ stepIndex: pr.stepIndex, slot: pr.slot, grade, method: false });
     if (pr.wrong || pr.stepIndex === null) {
@@ -849,7 +919,7 @@ export class Shift {
     if (!b || !b.methodReady || this.shake || this.pour || b.dumping || b.straining) return; // outside the method step: nothing
     const m = this.tuning.methods['shake'];
     if (!m) return;
-    const half = m.perfect * this.tuning.onboarding.bandMult;
+    const half = m.perfect * this.bandMult;
     const token = ++this.token;
     const autoAt = t + m.targetSec + 2 * half + this.tuning.pour.autoReleaseExtra;
     this.shake = { t0: t, token, autoAt };
@@ -872,7 +942,7 @@ export class Shift {
     this.shake = null;
     const m = this.tuning.methods['shake'] as { perfect: number; targetSec: number };
     const held = Math.max(0, t - sh.t0);
-    const res = judgePour({ counts: m.targetSec / this.tuning.pour.countSec, perfectHalf: m.perfect * this.tuning.onboarding.bandMult }, held);
+    const res = judgePour({ counts: m.targetSec / this.tuning.pour.countSec, perfectHalf: m.perfect * this.bandMult }, held);
     const grade: StepGrade = auto ? 'miss' : res.grade;
     this.emit({ type: 'shake_end', grade, held, auto, t });
     this.judgeFlash = { grade, at: t };
@@ -919,6 +989,7 @@ export class Shift {
   }
 
   private dump(t: number): void {
+    this.goodPour = false;
     const b = this.build;
     if (!b || b.dumping) return;
     b.dumping = true;
@@ -959,6 +1030,13 @@ export class Shift {
     this.tipsTotal += tip;
     c.lastMood = mood;
     this.emit({ type: 'serve', cid: c.id, quality, mood, tip, byLalo });
+    if (!byLalo) {
+      this.servedGrade[c.id] = quality;
+      // The first drink served that holds a pour judged Good or better.
+      const mark = this.night.marks?.firstGood;
+      if (mark && this.goodPour && this.flags[mark] !== true) this.setFlag(mark, true);
+      this.goodPour = false;
+    }
     const f = c.arrival.flags;
     if (c.served >= c.orders.length) {
       if (f?.served) this.setFlag(f.served, true);
@@ -1063,13 +1141,20 @@ export class Shift {
     if (path.startsWith('flag.')) return this.flags[path.slice(5)] ?? false;
     if (path === 'shift.front') return this.frontStation() ?? '';
     if (path === 'shift.unstarted') return this.unstarted();
-    if (path === 'shift.phase') return this.phase;
+    if (path === 'shift.phase' || path === 'phase') return this.phase;
+    if (path === 'shift.t') return this.now;
+    if (path === 'background') return this.background ?? 'none';
+    if (path === 'player.f') return this.gender === 'f';
+    if (path === 'name') return this.playerName;
+    if (path === 'date') return this.night.date ?? '';
+    if (path.startsWith('served.')) return this.servedGrade[path.slice(7)] ?? 'none';
+    if (path.startsWith('report.') && path.endsWith('.who')) return this.report[path.slice(7, -4)]?.who ?? 'none';
     return false;
   };
 
   private say(o: {
     channel: Channel; speaker: string; cid: string | null; text: string; knot: string; lineId: string | null;
-    cue: string | null; free: boolean; bark: boolean; anchors: NonNullable<Line['anchors']>; start: number;
+    cue: string | null; free: boolean; bark: boolean; anchors: NonNullable<Line['anchors']>; start: number; crumb?: string;
   }): Utterance {
     const text = resolveMarkup(o.text, this.gender);
     const words = timeLine(text, o.start, 1, this.speech);
@@ -1085,6 +1170,14 @@ export class Shift {
       this.at(w.mid, () => this.wordMid(u, i));
     });
     this.at(u.end, () => this.emit({ type: 'line_end', utt: u.id }));
+    const crumb = o.crumb;
+    if (crumb) {
+      this.at(u.end, () => {
+        if (this.crumbs.includes(crumb)) return;
+        this.crumbs.push(crumb);
+        this.emit({ type: 'crumb', id: crumb });
+      });
+    }
     return u;
   }
 
@@ -1139,6 +1232,7 @@ export class Shift {
       last = this.say({
         channel, speaker, cid, text: line.text, knot: knotId, lineId: line.id ?? null, cue,
         free: !!k.free || !!k.bark, bark: !!k.bark, anchors: line.anchors ?? [], start: t,
+        ...(line.crumb ? { crumb: line.crumb } : {}),
       });
       t = last.end + this.speech.lineGap;
     }
@@ -1374,6 +1468,11 @@ export class Shift {
     if (!pick) return;
     cs.pick = pick.anchor ?? 'blank';
     this.setFlag(this.night.napkin.flag, cs.pick);
+    // The pick is the thread's filed Who, and the season's own flag for it.
+    const nap = this.night.napkin;
+    if (nap.thread) this.report[nap.thread] = { who: pick.anchor ?? 'none' };
+    const also = pick.anchor ? nap.sets?.[pick.anchor] : undefined;
+    if (also) this.setFlag(also, true);
     this.closeStep('folding');
     const tc = this.tuning.close;
     this.at(this.now + tc.fold + tc.slipDelay, () => {

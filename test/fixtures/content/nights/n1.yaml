@@ -1,5 +1,7 @@
 # Synthetic fixture night: placeholder lines in brackets, no story text.
 id: n1
+date: "1984-01-01"
+marks: { firstGood: fx_first_good }
 dateCard: "[date]"
 nextCard: "[next date]"
 preset: TUE

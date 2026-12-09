@@ -4,6 +4,7 @@
 import { Shift } from './shift';
 import { TICK } from './time';
 import type { Intent, SimEvent } from './types';
+import type { Scene, SceneEvent, SceneIntent } from './scene';
 
 export interface BotPlan {
   /** Pour at all (false = the "never pours" player). */
@@ -191,4 +192,50 @@ export class BotRunner {
     }
     void this.acting;
   }
+}
+
+// ------------------------------------------------------------------ scenes
+
+
+/** A scripted player for a scene (the prologue). */
+export interface ScenePlan {
+  /** Do the thing a hold cell offers (turn the photo face down). */
+  act: boolean;
+  /** The four-cell strip: the cell to pick, or null to say nothing until it times out. */
+  answer: number | null;
+  /** An ordinary strip: the cell to pick, or null to let it time out. */
+  option: number | null;
+  name: string;
+  f: boolean;
+}
+
+export const SCENE_REFERENCE: ScenePlan = { act: true, answer: 0, option: 0, name: 'Sam', f: false };
+
+/** Play a scene to its end with a scripted player. Returns every event. */
+export function playScene(scene: Scene, plan: Partial<ScenePlan> = {}, dt = TICK, limitSec = 900): SceneEvent[] {
+  const p = { ...SCENE_REFERENCE, ...plan };
+  const log: SceneEvent[] = [];
+  let intents: SceneIntent[] = [];
+  const stop = scene.now + limitSec;
+  while (!scene.done && scene.now < stop) {
+    const tEnd = scene.now + dt;
+    const due = intents.filter((i) => i.t <= tEnd);
+    intents = intents.filter((i) => i.t > tEnd);
+    for (const e of scene.step(dt, due)) {
+      log.push(e);
+      if (e.type === 'options' && e.on && scene.options) {
+        const o = scene.options;
+        if (o.hold) {
+          if (p.act) intents.push({ type: 'hold_start', target: 'option', t: e.t + 0.5 });
+        } else if (o.bag) {
+          if (p.answer !== null) intents.push({ type: 'option', index: p.answer, t: e.t + 1.0 });
+        } else if (p.option !== null) intents.push({ type: 'option', index: p.option, t: e.t + 0.6 });
+      }
+      if (e.type === 'wait' && e.on) {
+        intents.push({ type: 'identity', name: p.name, f: p.f, t: e.t + 0.4 });
+        intents.push({ type: 'hold_start', target: e.target, t: e.t + 0.6 });
+      }
+    }
+  }
+  return log;
 }

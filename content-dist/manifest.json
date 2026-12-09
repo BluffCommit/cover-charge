@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "validator": "m1.1",
+ "files": {
+  "bundle.json": {
+   "sha256": "5570a238aeb2dbd559e621e5462d1619ba878bbf4f8a3cc07a0f81e7e2b91096",
+   "bytes": 18732
+  },
+  "ink/prologue.json": {
+   "sha256": "e7e9de0964e412c6eaecfce56e9e750e956f6648cf6f44b09495472f4f79ac1a",
+   "bytes": 3191
+  }
+ }
+}

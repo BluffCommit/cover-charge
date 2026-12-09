@@ -15,10 +15,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sim.json --noEmit",
     "test": "vitest run",
     "hygiene": "node tools/hygiene/check-public.ts",
-    "verify": "npm run typecheck && npm run hygiene && npm run test && npm run build",
+    "verify": "npm run typecheck && npm run hygiene && npm run content:verify && npm run test && npm run build",
     "content:build": "node tools/content/build.ts",
     "content:check": "node tools/content/check.ts",
     "content:check:n1": "node tools/content/build.ts --check",
+    "content:verify": "node tools/content/verify.ts",
     "shots": "node tools/shots/shots.ts",
     "serve": "node tools/shots/serve.ts",
     "check:input": "node tools/shots/input.ts"

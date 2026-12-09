@@ -20,3 +20,17 @@ ui:
   money: "${n}"
   nightEnd: "end"
   replay: { desktop: "again", phone: "again" }
+  title: "[title]"
+  begin: { desktop: "begin", phone: "begin" }
+  back: { desktop: "back", phone: "back" }
+  hold: { desktop: "hold", phone: "hold" }
+prologue:
+  dateCard: "[scene date]"
+  speakers: { one: ONE, two: TWO, you: YOU }
+  letter:
+    dear: "[dear {sal} {name}]"
+    mr: "[m]"
+    ms: "[f]"
+    nameHint: "[name]"
+    sign: { desktop: "[sign]", phone: "[sign]" }
+    signed: "{name}"

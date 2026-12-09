@@ -93,3 +93,32 @@ intro:
 
 camera:
   panMs: 180
+
+prologue:
+  card: 1.0
+  fade: 0.5
+  beat: 0.6
+  bareBeat: 1.2
+  lineGap: 0.4
+  stripTimeout: 6.0
+  bagTimeout: 20.0
+  holdSec: 0.8
+  endHold: 1.0
+  nameMax: 14
+  wordBudget: 250
+  bag:
+    path: fx_scene.answer
+    background: { deflect: bg_a, warm: bg_b, flat: bg_c, redirect: bg_d, silence: bg_c }
+
+backgrounds:
+  bg_a: { bandMult: 1.10 }
+  bg_b: { bandMult: 1.0 }
+  bg_c: { bandMult: 1.0 }
+  bg_d: { bandMult: 1.0 }
+
+echo:
+  barkDelay: 0.5
+
+perf:
+  p95Ms: 20
+  windowS: 3

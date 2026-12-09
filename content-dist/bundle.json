@@ -1,6 +1,6 @@
 {
- "version": 1,
- "hash": "8ad2d2cf",
+ "version": 2,
+ "hash": "d21ec6ad",
  "tuning": {
   "speech": {
    "wordSec": 0.38,
@@ -119,6 +119,50 @@
   },
   "camera": {
    "panMs": 180
+  },
+  "prologue": {
+   "card": 2,
+   "fade": 0.6,
+   "beat": 0.6,
+   "bareBeat": 1.2,
+   "lineGap": 0.4,
+   "stripTimeout": 6,
+   "bagTimeout": 20,
+   "holdSec": 0.8,
+   "endHold": 1.5,
+   "nameMax": 14,
+   "wordBudget": 250,
+   "bag": {
+    "path": "pro_bag.answer",
+    "background": {
+     "deflect": "pro",
+     "warm": "charmer",
+     "flat": "watcher",
+     "redirect": "rock_bottom",
+     "silence": "watcher"
+    }
+   }
+  },
+  "backgrounds": {
+   "pro": {
+    "bandMult": 1.1
+   },
+   "charmer": {
+    "bandMult": 1
+   },
+   "watcher": {
+    "bandMult": 1
+   },
+   "rock_bottom": {
+    "bandMult": 1
+   }
+  },
+  "echo": {
+   "barkDelay": 0.5
+  },
+  "perf": {
+   "p95Ms": 20,
+   "windowS": 3
   }
  },
  "rail": {
@@ -328,12 +372,53 @@
    "replay": {
     "desktop": "Press R to pour it again",
     "phone": "Tap to pour it again"
+   },
+   "title": "COVER CHARGE",
+   "begin": {
+    "desktop": "CLICK TO BEGIN",
+    "phone": "TAP TO BEGIN"
+   },
+   "back": {
+    "desktop": "CLICK TO GO BACK IN",
+    "phone": "TAP TO GO BACK IN"
+   },
+   "hold": {
+    "desktop": "HOLD",
+    "phone": "HOLD"
+   }
+  },
+  "prologue": {
+   "dateCard": "February 1984",
+   "speakers": {
+    "feld": "FELD",
+    "marsh": "MARSH",
+    "kessler": "KESSLER",
+    "ruiz": "RUIZ",
+    "you": "YOU"
+   },
+   "letter": {
+    "dear": "Dear {sal} {name}:",
+    "mr": "Mr.",
+    "ms": "Ms.",
+    "nameHint": "your name",
+    "sign": {
+     "desktop": "HOLD HERE TO SIGN",
+     "phone": "HOLD HERE TO SIGN"
+    },
+    "signed": "{name}"
    }
   }
  },
  "nights": {
   "n1": {
    "id": "n1",
+   "date": "1984-09-04",
+   "marks": {
+    "firstGood": "n1_first_good"
+   },
+   "localFlags": [
+    "n1_c6_quality"
+   ],
    "dateCard": "Tue 4 Sep 1984",
    "nextCard": "Wed 5 Sep",
    "preset": "TUE",
@@ -791,7 +876,8 @@
      "lines": [
       {
        "who": "vidal",
-       "text": "Sky Room. Ring them on your key. It's in the bag."
+       "text": "Sky Room. Ring them on your key. It's in the bag.",
+       "crumb": "crumb_sky_room_dupes"
       }
      ]
     },
@@ -936,11 +1022,60 @@
       "name": "Correa"
      }
     ],
-    "blank": "—"
+    "blank": "—",
+    "thread": "money_car",
+    "sets": {
+     "wilmer": "n1_napkin_wilmer",
+     "correa": "n1_napkin_correa"
+    }
    }
   }
  },
  "words": {
   "n1": 119
+ },
+ "season": {
+  "barks": {
+   "lalo_pro_hands_01": {
+    "bank": "echo",
+    "speaker": "lalo",
+    "text": "Somebody already taught you.",
+    "when": "background == 'pro' and flag.n1_first_good"
+   }
+  },
+  "echoes": [
+   {
+    "id": "echo_pro_bag_bg_pro_lalo",
+    "flag": "n1_first_good",
+    "when": "background == 'pro'",
+    "speaker": "lalo",
+    "bark": "lalo_pro_hands_01",
+    "state": "lalo_watches_hands",
+    "once": true
+   }
+  ],
+  "crumbs": {
+   "crumb_sky_room_dupes": {
+    "label": "Sky Room dupes, rung on my key."
+   }
+  },
+  "events": {
+   "pro_bag_facedown": {},
+   "pro_bag_answered": {}
+  },
+  "flags": [
+   "asked_paper",
+   "heard_valets",
+   "n1_c6_ordered",
+   "n1_c6_served",
+   "n1_first_good",
+   "n1_napkin_correa",
+   "n1_napkin_wilmer",
+   "n1_valets_served"
+  ]
+ },
+ "prologue": {
+  "chunk": "prologue",
+  "knot": "pro_bag"
  }
 }

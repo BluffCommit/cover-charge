@@ -1,8 +1,10 @@
-// Content conditions, the subset night one uses:
-//   flag.x   shift.front   shift.unstarted   "strings"   numbers   true false
+// Content conditions, the run-time evaluator:
+//   paths (flag.x, shift.front, background, player.f, served.c6, report.t.who, date, ...)
+//   "strings"   numbers   dates (YYYY-MM-DD)   true false
 //   == != >= <= > <   and   or   not   ( )
-// Parsed once at load; evaluated against a resolver. Headless.
-// The full grammar (every path, dates, source positions, typing) is in expr-full.ts.
+// Parsed once; evaluated against a resolver that answers each path. Headless.
+// The build types every condition against the full path table (expr-full.ts); here a
+// path only has to start with a known root.
 
 export type Value = string | number | boolean;
 export type Resolver = (path: string) => Value;
@@ -43,6 +45,13 @@ function lex(src: string): Tok[] {
       i++;
       continue;
     }
+    // A date compares as its text: YYYY-MM-DD sorts in calendar order.
+    const date = /^\d{4}-\d{2}-\d{2}(?![\w.-])/.exec(src.slice(i));
+    if (date) {
+      out.push({ t: 'str', v: date[0] });
+      i += date[0].length;
+      continue;
+    }
     const num = /^-?\d+(\.\d+)?/.exec(src.slice(i));
     if (num) {
       out.push({ t: 'num', v: Number(num[0]) });
@@ -59,6 +68,9 @@ function lex(src: string): Tok[] {
   }
   return out;
 }
+
+/** First segments of the paths the runtime can answer today (the full table is in expr-full.ts). */
+const ROOTS = new Set(['flag', 'shift', 'background', 'player', 'served', 'report', 'seen', 'date', 'phase', 'name']);
 
 export function parseExpr(src: string): Expr {
   const toks = lex(src);
@@ -112,7 +124,7 @@ export function parseExpr(src: string): Expr {
     }
     if (t.t === 'id') {
       if (t.v === 'true' || t.v === 'false') return { k: 'lit', v: t.v === 'true' };
-      if (!/^(flag|shift)\./.test(t.v)) throw new Error(`unknown name "${t.v}" in "${src}"`);
+      if (!ROOTS.has(t.v.split('.')[0] as string)) throw new Error(`unknown name "${t.v}" in "${src}"`);
       return { k: 'ref', path: t.v };
     }
     throw new Error(`unexpected "${t.v}" in "${src}"`);
@@ -143,16 +155,33 @@ export function evalExpr(e: Expr, r: Resolver): Value {
         case '!=':
           return a !== b;
         case '>=':
-          return Number(a) >= Number(b);
+          return order(a, b) >= 0;
         case '<=':
-          return Number(a) <= Number(b);
+          return order(a, b) <= 0;
         case '>':
-          return Number(a) > Number(b);
+          return order(a, b) > 0;
         case '<':
-          return Number(a) < Number(b);
+          return order(a, b) < 0;
       }
     }
   }
+}
+
+/** Order two values: strings (dates) by text, everything else as numbers. */
+function order(a: Value, b: Value): number {
+  if (typeof a === 'string' && typeof b === 'string') return a < b ? -1 : a > b ? 1 : 0;
+  return Number(a) - Number(b);
+}
+
+const cache = new Map<string, Expr>();
+/** Evaluate a condition's source against a resolver (parsed once per distinct source). */
+export function testExpr(src: string, r: Resolver): boolean {
+  let e = cache.get(src);
+  if (!e) {
+    e = parseExpr(src);
+    cache.set(src, e);
+  }
+  return truthy(evalExpr(e, r));
 }
 
 export function truthy(v: Value): boolean {
