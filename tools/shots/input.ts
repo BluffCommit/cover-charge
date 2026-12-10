@@ -1,8 +1,10 @@
-// Real-device input check: a keyboard, a mouse and a touchscreen each pour
-// and serve night one's first drink (Cuba Libre: rum 5 counts, cola to fill)
-// through the browser's own events, not the sim's API. It fails if any input
-// stays queued (stamped ahead of the sim), if no drink is served, or on any
-// console error.
+// Real-device input check: a keyboard, a mouse and a touchscreen each play
+// the prologue (hold the photo, answer the strip, fill in and sign the
+// letter) and then pour and serve night one's first drink (Cuba Libre: rum
+// 5 counts, cola to fill) through the browser's own events, not the sim's
+// API. It fails if any input stays queued (stamped ahead of the sim), if the
+// prologue does not hand its bartender to the night, if no drink is served,
+// or on any console error.
 //
 // The holds follow the sim clock the player sees (the pour meter) rather than
 // fixed wall times, because software-rendered browsers run the night slower
@@ -19,10 +21,28 @@ interface CcState {
   served: number;
   score: number;
 }
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+interface CcScene {
+  t: number;
+  cells: string[] | null;
+  hold: boolean;
+  wait: string | null;
+  signed: boolean;
+  form: boolean;
+  layout: { photo: Box; sign: Box; cells: Box[] } | null;
+}
 interface Cc {
   ready: boolean;
   fit(): { W: number; H: number; scale: number; x: number; y: number };
-  state(): CcState | null;
+  stage(): 'title' | 'scene' | 'night';
+  scene(): CcScene | null;
+  save(): { player: { name: string; f: boolean; background: string | null } } | null;
+  state(): (CcState & { background: string | null; gender: string }) | null;
   queued(): string[];
   events(): string[];
 }
@@ -56,7 +76,7 @@ async function run(kind: Kind, ctx: BrowserContext): Promise<string | null> {
   p.on('console', (m) => {
     if (m.type() === 'error') errs.push(m.text());
   });
-  await p.goto(base + '?fresh=1');
+  await p.goto(base + '?fresh=1&from=n1');
   await p.waitForFunction(() => (window as unknown as { __cc?: Cc }).__cc?.ready === true);
   const f = await p.evaluate(() => (window as unknown as { __cc: Cc }).__cc.fit());
   const cdp = kind === 'touch' ? await ctx.newCDPSession(p) : null;
@@ -111,6 +131,130 @@ async function run(kind: Kind, ctx: BrowserContext): Promise<string | null> {
   return null;
 }
 
+/**
+ * The prologue through real events: hold to turn the photo, the third cell of the bag strip,
+ * the first cell of the next strip, a refused signature, the salutation and the name, the
+ * signature. Then the night must start with that bartender, and a reload must skip the scene.
+ */
+async function prologue(kind: Kind, ctx: BrowserContext): Promise<string | null> {
+  const p = await ctx.newPage();
+  const errs: string[] = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  p.on('console', (m) => {
+    if (m.type() === 'error') errs.push(m.text());
+  });
+  await p.goto(base + '?fresh=1');
+  await p.waitForFunction(() => (window as unknown as { __cc?: Cc }).__cc?.ready === true);
+  const f = await p.evaluate(() => (window as unknown as { __cc: Cc }).__cc.fit());
+  const cdp = kind === 'touch' ? await ctx.newCDPSession(p) : null;
+  const centre = (b: Box): [number, number] => [f.x + (b.x + b.w / 2) * f.scale, f.y + (b.y + b.h / 2) * f.scale];
+  const press = async ([x, y]: [number, number]) => {
+    if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    else {
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+    }
+  };
+  const release = async () => {
+    if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await p.mouse.up();
+  };
+  const scene = () => p.evaluate(() => (window as unknown as { __cc: Cc }).__cc.scene());
+  // Polled from here: the page's content security policy allows no evaluated code.
+  const waitScene = async (pred: (s: CcScene | null) => boolean, what: string): Promise<void> => {
+    const until = Date.now() + 120_000;
+    while (!pred(await scene())) {
+      if (Date.now() > until) throw new Error(`${kind}: the prologue never reached: ${what}`);
+      await p.waitForTimeout(30);
+    }
+  };
+
+  try {
+    if (kind === 'keyboard') await p.keyboard.press('Enter');
+    else {
+      await press([f.x + (f.W / 2) * f.scale, f.y + (f.H / 2) * f.scale]);
+      await release();
+    }
+    if ((await p.evaluate(() => (window as unknown as { __cc: Cc }).__cc.stage())) !== 'scene') return `${kind}: the gate did not open the prologue`;
+
+    // The photo: a hold, on the thing itself (or J).
+    await waitScene((s) => !!s && s.hold, 'the photo');
+    const L = (await scene())?.layout;
+    if (!L) return `${kind}: no scene layout`;
+    if (kind === 'keyboard') await p.keyboard.down('KeyJ');
+    else await press(centre(L.photo));
+    await waitScene((s) => !!s && !s.hold && !!s.cells && s.cells.length === 4, 'the bag strip');
+    if (kind === 'keyboard') await p.keyboard.up('KeyJ');
+    else await release();
+
+    // The bag strip: the third cell (L).
+    if (kind === 'keyboard') await p.keyboard.press('KeyL');
+    else {
+      await press(centre(L.cells[2] as Box));
+      await release();
+    }
+    await waitScene((s) => !!s && !!s.cells && s.cells.length === 2, 'the next strip');
+    if (kind === 'keyboard') await p.keyboard.press('KeyJ');
+    else {
+      await press(centre(L.cells[0] as Box));
+      await release();
+    }
+
+    // The letter: a signature with no name is refused; then Ms., a name, and a hold.
+    await waitScene((s) => !!s && s.wait === 'letter' && s.form, 'the letter');
+    const sign = async (down: boolean) => {
+      if (kind === 'keyboard') await (down ? p.keyboard.down('Space') : p.keyboard.up('Space'));
+      else await (down ? press(centre(L.sign)) : release());
+    };
+    await sign(true);
+    await p.waitForTimeout(300);
+    await sign(false);
+    const refused = await p.evaluate(() => (window as unknown as { __cc: Cc }).__cc.events().includes('scene.refused'));
+    if (!refused) return `${kind}: an unsigned letter with no name was not refused`;
+    if (kind === 'touch') await p.tap('#letter button:nth-of-type(2)');
+    else await p.click('#letter button:nth-of-type(2)');
+    if (kind === 'touch') await p.tap('#letter input');
+    else await p.click('#letter input');
+    await p.keyboard.type('Ana');
+    await p.keyboard.press('Enter');
+    await sign(true);
+    await p.waitForFunction(() => (window as unknown as { __cc: Cc }).__cc.stage() === 'night', null, { timeout: 120_000 }).catch(() => {
+      throw new Error(`${kind}: the signature did not start the night`);
+    });
+    await sign(false);
+
+    const after = await p.evaluate(() => {
+      const c = (window as unknown as { __cc: Cc }).__cc;
+      return { state: c.state(), save: c.save(), stored: localStorage.getItem('cover-charge.save') };
+    });
+    console.log(`${kind.padEnd(8)} prologue -> night as ${JSON.stringify(after.save?.player)}`);
+    if (after.save?.player.name !== 'Ana' || after.save.player.f !== true) return `${kind}: the letter's name and salutation did not reach the save`;
+    if (after.save.player.background !== 'watcher' || after.state?.background !== 'watcher') return `${kind}: the third cell did not make the watcher`;
+    if (after.state.gender !== 'f') return `${kind}: the salutation did not reach the night`;
+    if (!after.stored) return `${kind}: nothing was saved`;
+
+    // A second visit goes straight back in.
+    await p.goto(base);
+    await p.waitForFunction(() => (window as unknown as { __cc?: Cc }).__cc?.ready === true);
+    if (kind === 'keyboard') await p.keyboard.press('Enter');
+    else {
+      await press([f.x + (f.W / 2) * f.scale, f.y + (f.H / 2) * f.scale]);
+      await release();
+    }
+    const again = await p.evaluate(() => {
+      const c = (window as unknown as { __cc: Cc }).__cc;
+      return { stage: c.stage(), bg: c.state()?.background ?? null };
+    });
+    if (again.stage !== 'night' || again.bg !== 'watcher') return `${kind}: a second visit did not go back in as the same bartender (${JSON.stringify(again)})`;
+    if (errs.length) return `${kind}: console errors in the prologue: ${errs.join(' | ')}`;
+    return null;
+  } catch (x) {
+    return (x as Error).message;
+  } finally {
+    await p.close();
+  }
+}
+
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const failures: string[] = [];
 for (const kind of ['keyboard', 'mouse', 'touch'] as const) {
@@ -118,6 +262,8 @@ for (const kind of ['keyboard', 'mouse', 'touch'] as const) {
     kind === 'touch'
       ? await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })
       : await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const before = await prologue(kind, ctx);
+  if (before) failures.push(before);
   const fail = await run(kind, ctx);
   if (fail) failures.push(fail);
   await ctx.close();

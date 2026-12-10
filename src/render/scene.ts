@@ -246,8 +246,8 @@ export class SceneRenderer {
         g.rect(b.x + b.w * 0.07, y, b.w * (r === rows - 1 ? 0.4 : 0.86), Math.max(1, b.h * 0.012)).fill({ color: 0x8a8a94 });
       }
       g.rect(b.x + b.w * 0.07, b.y + b.h * 0.93, b.w * 0.5, 1).fill({ color: 0x2a1a24 });
-      if (scene.signed) {
-        // The signature: a run of loops on the line.
+      if (scene.signed && this.lift(scene, bundle) < 0.5) {
+        // Back on the table the signature is a run of marks on the line (up close it is written out).
         const sx = b.x + b.w * 0.09;
         const sy = b.y + b.h * 0.9;
         const n = Math.max(3, [...scene.name].length);
