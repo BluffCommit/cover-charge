@@ -30,6 +30,7 @@ import { GameAudio } from '../audio/audio';
 import { Shift, type ShiftOptions } from '../sim/shift';
 import { Scene, type SceneEvent, type SceneIntent } from '../sim/scene';
 import { SimClock, TICK } from '../sim/time';
+import { ragPose } from '../sim/listen';
 import type { Intent, SimEvent } from '../sim/types';
 import { Diag, type DiagState } from './diag';
 import { LetterForm } from './letter-form';
@@ -532,6 +533,11 @@ export async function boot(): Promise<void> {
             crumbs: [...sim.crumbs],
             report: sim.result().report,
             echo: sim.echoState?.id ?? null,
+            rag: !!ragPose(sim.rag, sim.now, sim.ragParams),
+            settled: (['s1', 's2', 's3'] as const).filter((s) => sim?.settled[s]),
+            quiet: sim.quiet?.channel ?? null,
+            chalk: (Object.keys(sim.chalk) as Array<keyof typeof sim.chalk>).filter((k) => sim?.chalk[k].on),
+            neighbourAt: sim.neighbourAt,
           }
         : null,
   };

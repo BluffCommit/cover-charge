@@ -1,6 +1,6 @@
 {
  "version": 2,
- "hash": "b7ebe7f1",
+ "hash": "a6bfa3c7",
  "tuning": {
   "speech": {
    "wordSec": 0.38,
@@ -181,6 +181,18 @@
   "perf": {
    "p95Ms": 20,
    "windowS": 3
+  },
+  "listen": {
+   "settleAfter": 1.5,
+   "settleTurn": 0.2,
+   "quietAnswer": 0.2,
+   "drainOnSpeech": true,
+   "talkGap": 3,
+   "rag": {
+    "take": 0.12,
+    "pass": 1.2,
+    "press": 0.3
+   }
   }
  },
  "rail": {

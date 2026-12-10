@@ -39,6 +39,8 @@ export const D = {
   slot: (i: number) => box(86 + 50 * (i - 1), 298, 50, 62),
   rack: box(44, 294, 40, 66),
   tray: box(530, 292, 108, 24),
+  /** The stretch of rail lip the rag wipes while Listen is held. */
+  rag: box(96, 296, 156, 10),
   tape: box(584, 120, 56, 128),
   clicker: box(528, 200, 52, 48),
   napkin: box(180, 150, 260, 190),
@@ -96,6 +98,8 @@ export function phoneBoxes(L: PhoneLayout) {
     rail: box(0, L.railTop, PHONE_W, L.railH),
     slot: (i: number) => box(45 * (i - 1), L.railTop, 45, L.railH),
     tray: box(0, L.trayTop, PHONE_W, L.trayH),
+    /** The stretch of rail lip the rag wipes while Listen is held. */
+    rag: box(70, L.railTop - 5, 220, 12),
     glass: box(0, L.trayTop, 45, L.trayH),
     meter: box(46, L.trayTop + 2, 8, L.trayH - 4),
     coupe: box(60, L.trayTop, 45, L.trayH),

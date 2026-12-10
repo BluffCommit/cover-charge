@@ -10,6 +10,8 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4173/cover-charge/';
+/** An optional second argument keeps only the frames whose name contains it (a comma list). */
+const only = (process.argv[3] ?? '').split(',').filter(Boolean);
 const out = 'out/shots';
 mkdirSync(out, { recursive: true });
 
@@ -32,9 +34,23 @@ interface Shot {
   query: string;
   /** The scripted run must have finished the night as this bartender. */
   expectRun?: { background: string };
+  /** What the frozen frame must show of the listening rules. */
+  expectListen?: { rag?: boolean; settled?: string[]; quiet?: string | null; chalk?: string[]; noChalk?: string[] };
   /** Click to pass the start gate and wait this long (ms). */
   play?: number;
 }
+
+/** The listening rules each frozen frame must show. */
+const LISTEN: Record<string, NonNullable<Shot['expectListen']>> = {
+  // The hook is going by unheard: the mark is under the valets, nobody has settled, the hands are free.
+  'hook-garble': { rag: false, settled: [], chalk: ['neighbour'] },
+  // Listen held on the exchange: the rag is out.
+  'exchange-listen': { rag: true, settled: [], quiet: null },
+  // The valets have settled: faces to their glasses, and no mark invites a hold.
+  'valets-settled': { rag: false, settled: ['s3'], noChalk: ['neighbour'] },
+  // A hold on the settled valets: the rag is out and the nearer face answers.
+  'quiet-hold': { rag: true, settled: ['s3'], quiet: 's3', noChalk: ['neighbour'] },
+};
 
 const states: Array<[string, string]> = [
   ['prologue-card', '?scene=-1.6'],
@@ -50,6 +66,8 @@ const states: Array<[string, string]> = [
   ['c1-pour', '?debug=14.6'],
   ['hook-garble', '?debug=62.5'],
   ['exchange-listen', '?debug=74.2&bot=listen'],
+  ['valets-settled', '?debug=84.5'],
+  ['quiet-hold', '?debug=85.6&bot=probe'],
   ['daiquiri-shake', '?debug=146.4'],
   ['options', '?debug=154.0'],
   ['close-register', '?debug=309.5'],
@@ -79,6 +97,7 @@ const shots: Shot[] = [
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 let failed = false;
 for (const s of shots) {
+  if (only.length && !only.some((o) => `${s.device.name}-${s.state}`.includes(o))) continue;
   const d = s.device;
   const ctx = await browser.newContext({ viewport: { width: d.w, height: d.h }, deviceScaleFactor: d.dpr, hasTouch: d.touch, isMobile: d.touch });
   const page = await ctx.newPage();
@@ -105,7 +124,7 @@ for (const s of shots) {
           fit: () => { mode: string; W: number; H: number };
           stage: () => string;
           scene: () => { t: number; state: string; wait: string | null; background: string | null } | null;
-          state: () => { t: number; phase: string; close: string | null; done: boolean; served: number; background: string | null; crumbs: string[]; report: Record<string, { who: string }> } | null;
+          state: () => { t: number; phase: string; close: string | null; done: boolean; served: number; background: string | null; crumbs: string[]; report: Record<string, { who: string }>; rag: boolean; settled: string[]; quiet: string | null; chalk: string[] } | null;
         };
       }
     ).__cc;
@@ -117,8 +136,21 @@ for (const s of shots) {
       stage: cc.stage(),
       scene: sc ? { t: Number(sc.t.toFixed(2)), state: sc.state, wait: sc.wait, background: sc.background } : null,
       state: st ? { t: Number(st.t.toFixed(2)), phase: st.phase, close: st.close, done: st.done, served: st.served, background: st.background, crumbs: st.crumbs, report: st.report } : null,
+      listen: st ? { rag: st.rag, settled: st.settled, quiet: st.quiet, chalk: st.chalk } : null,
     };
   });
+  const want = s.expectListen ?? LISTEN[s.state];
+  if (want) {
+    const l = info?.listen;
+    if (!l) errors.push('no night state to check the listening rules on');
+    else {
+      if (want.rag !== undefined && l.rag !== want.rag) errors.push(`the rag is ${l.rag ? 'out' : 'down'}`);
+      if (want.settled && want.settled.join() !== l.settled.join()) errors.push(`settled stations: ${l.settled.join() || 'none'}`);
+      if (want.quiet !== undefined && l.quiet !== want.quiet) errors.push(`the quiet answer is on ${String(l.quiet)}`);
+      for (const id of want.chalk ?? []) if (!l.chalk.includes(id)) errors.push(`the ${id} mark is missing`);
+      for (const id of want.noChalk ?? []) if (l.chalk.includes(id)) errors.push(`the ${id} mark is showing`);
+    }
+  }
   if (s.expectRun) {
     const st = info?.state;
     if (!st || !st.done) errors.push('the scripted run did not reach the end of the night');

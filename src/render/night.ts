@@ -9,6 +9,7 @@ import {
   type Box, type PhoneBoxes, type PhoneLayout, type StationKey,
 } from '../layout/boxes';
 import type { Customer, Shift, Utterance } from '../sim/shift';
+import { ragPose } from '../sim/listen';
 import type { ChalkId } from '../content-runtime/ids';
 import { PostChain, PRESET_CLOSE, PRESET_LASTCALL, PRESET_TUE, lerpPreset, type PostPreset } from './post';
 import { TextPool } from './textpool';
@@ -292,8 +293,52 @@ export class NightRenderer {
       g.rect(D.rail.x, D.rail.y, D.rail.w, D.rail.h).fill({ color: 0x0c0810, alpha: 0.35 });
       g.rect(D.build.x - 32, D.build.y, D.build.w + 50, D.build.h).fill({ color: 0x0c0810, alpha: 0.3 });
     }
+    this.drawRag(g, sim, v, D.rag);
 
     if (sim.close) this.drawCloseWorld(g, sim, v, false);
+  }
+
+  /**
+   * The listening pose, greybox: a hand on the bar rag, wiping the rail lip while Listen is held.
+   * A refused pour stops it and presses it flat. Reduced motion: a still hand on the rag.
+   */
+  private drawRag(g: Graphics, sim: Shift, v: ViewState, b: Box): void {
+    const pose = ragPose(sim.rag, sim.now, sim.ragParams);
+    if (!pose || !sim.inPlay) return;
+    const span = b.w / 2 - 16;
+    const cx = b.x + b.w / 2 + (v.reducedMotion ? 0 : pose.x) * span;
+    const y = b.y + (1 - pose.k) * 8;
+    const a = pose.k;
+    // The cloth, a fold, and the hand on it.
+    g.roundRect(cx - 15, y + 3, 30, b.h - 3, 2).fill({ color: pose.pressed ? 0xd6cdb8 : 0xece4d0, alpha: a });
+    g.rect(cx - 15, y + 3 + (b.h - 3) / 2, 30, 1).fill({ color: 0xa89c86, alpha: 0.6 * a });
+    if (pose.pressed) g.roundRect(cx - 11, y + 2, 22, 5, 2).fill({ color: 0xc79a78, alpha: a });
+    else g.roundRect(cx - 8, y - 1, 16, 8, 3).fill({ color: 0xc79a78, alpha: a });
+    g.rect(cx - 5, y + (pose.pressed ? 6 : 6), 10, b.h + 6).fill({ color: 0x2e2630, alpha: 0.9 * a });
+  }
+
+  /** How a seated face sits on a station that has gone quiet: down to the glass, one sip, a lifted glass for a hold. */
+  private settlePose(sim: Shift, c: Customer): { down: number; sip: number; lift: number } | null {
+    const L = sim.tuning.listen;
+    const seat = c.seat;
+    if (!L || !seat || (c.state !== 'waiting' && c.state !== 'staying')) return null;
+    const st = sim.settled[seat];
+    const since = st ? sim.now - st.since : 0;
+    const down = st ? clamp01(since / 0.3) : 1 - clamp01((sim.now - sim.unsettledAt[seat]) / Math.max(0.01, L.settleTurn));
+    const sip = st && since > 0.5 && since < 1.9 ? Math.sin((Math.PI * (since - 0.5)) / 1.4) : 0;
+    const q = sim.quiet;
+    const lift = q && q.channel === seat ? clamp01((sim.now - q.at) / Math.max(0.01, L.quietAnswer)) : 0;
+    if (down <= 0 && lift <= 0) return null;
+    return { down, sip, lift };
+  }
+
+  /** A glass on the bar in front of a settled face, carried to the mouth by `raise` (0..1). */
+  private settledGlass(g: Graphics, hx: number, hy: number, baseY: number, raise: number, alpha: number): void {
+    const gx = lerp(hx + 22, hx + 7, raise);
+    const gy = lerp(baseY - 20, hy + 4, raise);
+    g.rect(gx - 4, gy, 8, 11).fill({ color: 0xcfe3ea, alpha: 0.85 * alpha });
+    g.rect(gx - 3, gy + 5, 6, 5).fill({ color: 0x6a4a2a, alpha: 0.8 * alpha });
+    if (raise > 0.05) g.roundRect(gx - 6, gy + 6, 12, 7, 3).fill({ color: 0xb09a8e, alpha });
   }
 
   private chitRecipe(sim: Shift, c: Customer): string | null {
@@ -316,8 +361,9 @@ export class NightRenderer {
         const slide = (1 - tIn) * 40 - tOut * 40;
         const talking = sim.playing(c.seat).some((u) => u.cid === c.id || (u.channel === c.seat && !u.bark && c.arrival.npc === 'valet_pair'));
         const bob = talking ? Math.round(Math.sin(v.time * 18) * 0.8) : Math.round(Math.sin(v.time * 1.3 + c.look) * 0.6);
+        const quietPose = this.settlePose(sim, c);
         if (c.arrival.npc === 'valet_pair') {
-          this.drawValets(sh, cx + slide, baseY + bob, alpha, talking, v.time);
+          this.drawValets(sh, cx + slide, baseY + bob, alpha, talking, v.time, quietPose);
           continue;
         }
         // Greybox: generic customers are flat figures until their busts are generated
@@ -327,7 +373,7 @@ export class NightRenderer {
           const coat = older ? 0xd8d0c0 : (GENERIC_COATS[c.look % GENERIC_COATS.length] as number);
           const shirt = older ? 0x6a7a8a : (GENERIC_SHIRTS[c.look % GENERIC_SHIRTS.length] as number);
           const rock = c.walkedOut && tOut > 0 ? Math.round(Math.sin(tOut * 20) * 3 * (1 - tOut)) : 0;
-          this.drawStaff(sh, Math.round(cx + slide + ((c.look % 7) - 3)) + rock, baseY + bob + (c.look % 3), coat, shirt, talking, v.time, alpha);
+          this.drawStaff(sh, Math.round(cx + slide + ((c.look % 7) - 3)) + rock, baseY + bob + (c.look % 3), coat, shirt, talking, v.time, alpha, quietPose);
           continue;
         }
         used.add(c.id);
@@ -371,13 +417,16 @@ export class NightRenderer {
     }
   }
 
-  private drawValets(g: Graphics, cx: number, baseY: number, alpha: number, talking: boolean, time: number): void {
+  private drawValets(g: Graphics, cx: number, baseY: number, alpha: number, talking: boolean, time: number, quiet: { down: number; sip: number; lift: number } | null = null): void {
     const heads: Array<[number, number]> = [
       [cx - 30, baseY - 112],
       [cx + 30, baseY - 106],
     ];
-    heads.forEach(([hx, hy], i) => {
-      g.roundRect(hx - 32, hy + 26, 64, 90, 14).fill({ color: 0xa8303a, alpha });
+    heads.forEach(([hx, hy0], i) => {
+      // Settled: heads down to the glasses. The far one takes the sip; the nearer one answers a hold.
+      const hy = hy0 + (quiet ? Math.round(5 * quiet.down) : 0);
+      g.roundRect(hx - 32, hy0 + 26, 64, 90, 14).fill({ color: 0xa8303a, alpha });
+      if (quiet) this.settledGlass(g, hx, hy, baseY, i === 0 ? quiet.sip : quiet.lift, alpha * Math.max(quiet.down, quiet.lift));
       g.rect(hx - 6, hy + 26, 12, 30).fill({ color: 0xe8e2d8, alpha });
       g.rect(hx - 8, hy + 18, 16, 12).fill({ color: 0x8c8288, alpha });
       g.ellipse(hx, hy, 17, 21).fill({ color: 0x9c9298, alpha });
@@ -387,10 +436,15 @@ export class NightRenderer {
     });
   }
 
-  private drawStaff(g: Graphics, cx: number, baseY: number, coat: number, shirt: number, talking: boolean, time: number, alpha = 1): void {
-    const hy = baseY - 118;
-    g.roundRect(cx - 34, hy + 28, 68, 96, 14).fill({ color: coat, alpha });
-    g.rect(cx - 9, hy + 28, 18, 40).fill({ color: shirt, alpha });
+  private drawStaff(
+    g: Graphics, cx: number, baseY: number, coat: number, shirt: number, talking: boolean, time: number, alpha = 1,
+    quiet: { down: number; sip: number; lift: number } | null = null,
+  ): void {
+    const hy0 = baseY - 118;
+    const hy = hy0 + (quiet ? Math.round(5 * quiet.down) : 0);
+    g.roundRect(cx - 34, hy0 + 28, 68, 96, 14).fill({ color: coat, alpha });
+    g.rect(cx - 9, hy0 + 28, 18, 40).fill({ color: shirt, alpha });
+    if (quiet) this.settledGlass(g, cx, hy, baseY, Math.max(quiet.sip, quiet.lift), alpha * Math.max(quiet.down, quiet.lift));
     g.rect(cx - 8, hy + 20, 16, 12).fill({ color: 0x9c8a80, alpha });
     g.ellipse(cx, hy, 17, 21).fill({ color: 0xb09a8e, alpha });
     g.rect(cx - 17, hy - 22, 34, 8).fill({ color: 0x2a2228, alpha });
@@ -611,6 +665,8 @@ export class NightRenderer {
       // The bottom block dims and refuses pours.
       g.rect(0, pb.rail.y, PHONE_W, pb.rail.h + pb.tray.h).fill({ color: 0x0c0810, alpha: 0.5 });
     }
+    // The hands and the rag stay lit over the dimmed block.
+    this.drawRag(g, sim, v, pb.rag);
     if (sim.close) this.drawCloseWorld(g, sim, v, true);
   }
 
@@ -806,8 +862,10 @@ export class NightRenderer {
       const u = this.recent(sim, s);
       if (!u) continue;
       const b = D.band(s);
-      ug.rect(this.X(b.x), this.Y(b.y), this.S(b.w), this.S(b.h)).fill({ color: BAR_COLOR, alpha: 0.72 });
       const garbled = !u.free && !u.captured.some((c, i) => c === true || u.clear[i] === true);
+      // A settled station shows no glyphs and no tag.
+      if (garbled && sim.settled[s]) continue;
+      ug.rect(this.X(b.x), this.Y(b.y), this.S(b.w), this.S(b.h)).fill({ color: BAR_COLOR, alpha: 0.72 });
       this.t(`band.${s}.tag`, this.tagFor(sim, u), b.x + 4, b.y + 2, 6, this.tagColor(u), { alpha: garbled ? 0.45 : 1 });
       this.words(`band.${s}.${u.id}`, u, sim, b.x + 4, b.y + 11, b.w - 8, 8, 10, 3, CREAM);
     }
@@ -869,7 +927,13 @@ export class NightRenderer {
       }
     }
     y += 20;
-    const lines = sim.utterances.filter((u) => u.start <= sim.now && u.end + 5 > sim.now).sort((a, b) => a.start - b.start).slice(-3);
+    const unheard = (u: Utterance) => !u.free && u.channel !== 'staff' && !u.captured.some((c, i) => c === true || u.clear[i] === true);
+    const lines = sim.utterances
+      .filter((u) => u.start <= sim.now && u.end + 5 > sim.now)
+      // A settled station shows no glyphs and no tag.
+      .filter((u) => !(u.channel !== 'staff' && sim.settled[u.channel] && unheard(u)))
+      .sort((a, b) => a.start - b.start)
+      .slice(-3);
     // Lay out from the bottom: newest lines last; three rows in all.
     const rowH = 18;
     let rows = 0;
@@ -1023,7 +1087,8 @@ export class NightRenderer {
     }
     if (ch.neighbour.on) {
       const b = phone ? (this.pb as PhoneBoxes).chalk.neighbour : D.chalk.neighbour;
-      const shift = phone ? -(v.camL - 40) : 0;
+      // The box is laid out under S3; the mark sits under whichever station spoke unheard.
+      const shift = (phone ? -(v.camL - 40) : 0) + STATION_C[sim.neighbourAt] - STATION_C.s3;
       draw('neighbour', { ...b, x: b.x + shift }, pick('neighbour'));
     }
     if (ch.hands_busy.on) {

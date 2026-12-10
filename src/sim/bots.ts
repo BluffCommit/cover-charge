@@ -20,6 +20,8 @@ export interface BotPlan {
   shakeReaction: number;
   /** Listen windows on the exchange's channel, relative to the exchange start T. */
   exchangeListen: Array<[number, number]>;
+  /** Hold Listen on each bar-talk line, this long after it starts; null = never. */
+  talkListen: number | null;
   /** Pick this option (0..3) 0.5 s after the strip shows; null = let it time out. */
   option: number | null;
   /** Close: tap the tape as well. */
@@ -38,6 +40,7 @@ export const REFERENCE: BotPlan = {
   classicGap: 0.4,
   shakeReaction: 0.5,
   exchangeListen: [],
+  talkListen: null,
   option: 0,
   tearTape: false,
   candidate: 0,
@@ -52,6 +55,10 @@ export const PLANS: Record<string, Partial<BotPlan>> = {
   listen_l2: { exchangeListen: [[3.84, 5.12]] },
   /** Pours the whole drink first, then listens to L4 (row 3). */
   listen_l4: { exchangeListen: [[7.8, 10.95]] },
+  /** Holds on the valets after they have settled (a hold on a quiet station). */
+  probe: { exchangeListen: [[14, 17]] },
+  /** Listens to the exchange, then to every line of bar talk. */
+  ears: { exchangeListen: [[0, 10.95]], talkListen: 0.3 },
   idle: { pours: false },
 };
 
@@ -170,6 +177,16 @@ export class BotRunner {
             this.windows.push([e.t + a, e.t + b]);
             this.intent({ type: 'listen_start', channel: 's3', t: e.t + a });
             this.intent({ type: 'listen_end', t: e.t + b });
+          }
+        }
+        if (e.state === 'start' && p.talkListen !== null) {
+          const lines = sim.utterances.filter((u) => u.cue === e.cue && u.talk);
+          const last = lines[lines.length - 1];
+          if (last && last.channel !== 'staff') {
+            const a = e.t + p.talkListen;
+            this.windows.push([a, last.end]);
+            this.intent({ type: 'listen_start', channel: last.channel, t: a });
+            this.intent({ type: 'listen_end', t: last.end });
           }
         }
         break;

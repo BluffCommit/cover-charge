@@ -51,6 +51,23 @@ export const TuningSchema = z.strictObject({
   echo: z.strictObject({ barkDelay: pos }),
   /** The frame-time watch that drops the full post chain to lite. */
   perf: z.strictObject({ p95Ms: pos, windowS: pos }),
+  /** The listening rules: the rag, settled stations, bar talk. Left out, a night plays as it did before them. */
+  listen: z
+    .strictObject({
+      /** A channel settles this long after the last word of an overheard cue on it. */
+      settleAfter: pos,
+      /** A settled face turns back in this long at the channel's next word. */
+      settleTurn: pos,
+      /** A hold on a settled channel is answered by a lifted glass within this long. */
+      quietAnswer: pos,
+      /** Listen's patience drain applies only while the held channel has speech. */
+      drainOnSpeech: z.boolean(),
+      /** Bar talk never starts within this long of another overheard cue's line. */
+      talkGap: pos,
+      /** The rag: taking it up or putting it down, one wiping pass, the flat press after a refused pour. */
+      rag: z.strictObject({ take: pos, pass: pos, press: pos }),
+    })
+    .optional(),
 });
 
 export const BottleSchema = z.strictObject({
@@ -137,6 +154,8 @@ const OptionsSchema = z.strictObject({
 export const KnotSchema = z.strictObject({
   bark: z.boolean().optional(),
   free: z.boolean().optional(),
+  /** Bar talk: said to nobody, overheard like any line, outside the word budget, never carries an anchor. */
+  ambience: z.boolean().optional(),
   lines: z.array(LineSchema).optional(),
   variants: z.array(z.strictObject({ when: z.string().optional(), lines: z.array(LineSchema).min(1) })).optional(),
   options: OptionsSchema.optional(),
@@ -151,6 +170,8 @@ export const CueSchema = z.strictObject({
   channel: id,
   knot: id,
   when: z.string().optional(),
+  /** Start early while this holds; at `until` the cue starts without it. */
+  prefer: z.string().optional(),
   delay: pos.optional(),
   after: z.strictObject({ cue: id, gap: pos }).optional(),
   stake: z.strictObject({ windowS: pos }).optional(),
@@ -172,6 +193,8 @@ export const ArrivalSchema = z.strictObject({
   reorder: z.enum(['stake']).optional(),
   stayUntil: num.optional(),
   stayAfterReply: pos.optional(),
+  /** Stays on the stool until the house lights come up. */
+  stayToClose: z.boolean().optional(),
   flags: z.strictObject({ ordered: id.optional(), served: id.optional(), quality: id.optional() }).optional(),
 });
 
@@ -288,4 +311,4 @@ export type InkChunk = z.infer<typeof InkChunkSchema>;
 export type Manifest = z.infer<typeof ManifestSchema>;
 
 /** Bumped whenever a rule of the build or of content:verify changes. */
-export const VALIDATOR_VERSION = 'm1.1';
+export const VALIDATOR_VERSION = 'm1.2';

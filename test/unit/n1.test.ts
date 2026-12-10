@@ -199,13 +199,18 @@ describe('chalk and HANDS BUSY (check 6)', () => {
     expect(b.log.filter(is('chalk', { id: 'hands_busy', on: true }))).toHaveLength(0);
   });
 
-  it('the neighbour mark appears with the first garble word and clears on the first capture', () => {
+  it('the neighbour mark appears with the first garble word, hides when the pair settle, and is learned on the first capture', () => {
     const { log } = run(PLANS['listen'], 120);
     const hook = firstT(log, is('cue', { cue: 'valet_hook', state: 'start' }));
     expect(firstT(log, is('chalk', { id: 'neighbour', on: true }))).toBeCloseTo(hook, 6);
-    const cleared = firstT(log, is('chalk', { id: 'neighbour', on: false }));
+    // The mark never invites a hold on two silent men: it goes when they settle.
+    const settled = firstT(log, is('settled', { channel: 's3', on: true }));
+    expect(firstT(log, is('chalk', { id: 'neighbour', on: false }))).toBeCloseTo(settled, 6);
     const cap = firstT(log, (e) => e.type === 'word' && e.viaListen);
-    expect(cleared).toBeCloseTo(cap, 6);
+    // It is back with the exchange's first unheard word, and learned at the first capture.
+    expect(firstT(log, is('taught', { id: 'neighbour' }))).toBeCloseTo(cap, 6);
+    const offs = log.filter(is('chalk', { id: 'neighbour', on: false }));
+    expect(offs[offs.length - 1]?.t).toBeCloseTo(cap, 6);
   });
 
   it('a pour while Listen is held is refused with a clunk; Listen mid-pour judges the pour', () => {

@@ -193,7 +193,7 @@ export function buildContent(input: BuildInput): BuildOutput {
       }
       for (const v of k.variants ?? []) for (const m of (v.when ?? '').matchAll(FLAG_REF)) reads.add(m[1] as string);
     }
-    for (const c of n.cues) for (const m of (c.when ?? '').matchAll(FLAG_REF)) reads.add(m[1] as string);
+    for (const c of n.cues) for (const m of `${c.when ?? ''} ${c.prefer ?? ''}`.matchAll(FLAG_REF)) reads.add(m[1] as string);
     for (const f of Object.values(n.napkin.sets ?? {})) sets.add(f);
     if (n.marks?.firstGood) sets.add(n.marks.firstGood);
   }

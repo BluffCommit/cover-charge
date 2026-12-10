@@ -67,6 +67,55 @@ export function renderCaptured(words: readonly TimedWord[], holds: readonly Hold
     .join(' ');
 }
 
+// The rag: while Listen is held the hands take the bar rag and wipe the rail.
+// It is a pose and nothing more: it never delays a capture or a pour.
+
+export interface RagParams {
+  /** Seconds to take the rag up, and to put it down. */
+  take: number;
+  /** Seconds for one pass along the rail. */
+  pass: number;
+  /** Seconds the hand presses flat after a refused pour. */
+  press: number;
+}
+export const DEFAULT_RAG: RagParams = { take: 0.12, pass: 1.2, press: 0.3 };
+
+export interface Rag {
+  /** Listen pressed. */
+  from: number;
+  /** Listen released (null while held). */
+  to: number | null;
+  /** The wipe runs from here, starting at `phase` (in passes there and back). */
+  wipeFrom: number;
+  phase: number;
+  /** The last refused pour during this hold. */
+  pressAt: number | null;
+}
+
+export interface RagPose {
+  /** 0..1: the rag in hand (rises as it is taken up, falls as it is put down). */
+  k: number;
+  /** Where the hand is along its stretch of rail, -1..1. */
+  x: number;
+  /** The hand is stopped and pressed flat. */
+  pressed: boolean;
+}
+
+export function ragPhase(rag: Rag, now: number, p: RagParams = DEFAULT_RAG): number {
+  return rag.phase + Math.max(0, now - rag.wipeFrom) / (2 * p.pass);
+}
+
+/** The hands at `now`, or null when they hold no rag. */
+export function ragPose(rag: Rag | null, now: number, p: RagParams = DEFAULT_RAG): RagPose | null {
+  if (!rag || now < rag.from) return null;
+  const up = p.take > 0 ? Math.min(1, (now - rag.from) / p.take) : 1;
+  const down = rag.to === null ? 1 : p.take > 0 ? 1 - (now - rag.to) / p.take : 0;
+  const k = Math.min(up, down);
+  if (k <= 0) return null;
+  const pressed = rag.to === null && rag.pressAt !== null && now < rag.pressAt + p.press;
+  return { k, x: -Math.cos(2 * Math.PI * ragPhase(rag, now, p)), pressed };
+}
+
 /** Same-width blank that keeps trailing punctuation, so sentence shape survives. */
 export function blankFor(word: string): string {
   const m = /^(.*?)([,.;:!?…"'”]*)$/.exec(word);

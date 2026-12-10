@@ -5,7 +5,7 @@ import type { Arrival, Bundle, Cue, Knot, Line, Night, Recipe, Tuning } from '..
 import { STATIONS, type ChalkId, type StationId } from '../content-runtime/ids';
 import { evalExpr, parseExpr, testExpr, truthy, type Expr, type Value } from '../content-runtime/expr';
 import { resolveMarkup } from '../content-runtime/text';
-import { isCaptured, lineEnd, timeLine, type Hold, type TimedWord } from './listen';
+import { DEFAULT_RAG, isCaptured, lineEnd, ragPhase, timeLine, type Hold, type Rag, type RagParams, type TimedWord } from './listen';
 import { drinkQuality, judgePour, type DrinkQuality, type PourSpec, type StepGrade } from './pour';
 import { hash32 } from './rng';
 import { HELD_BACK, type Channel, type CloseStep, type CloseTarget, type Intent, type Mood, type Phase, type SimEvent, type SimEventBody } from './types';
@@ -105,6 +105,8 @@ export interface Utterance {
   words: TimedWord[];
   free: boolean;
   bark: boolean;
+  /** Bar talk: overheard filler that leads nowhere. */
+  talk: boolean;
   anchors: NonNullable<Line['anchors']>;
   /** null until the word's midpoint passes. */
   captured: Array<boolean | null>;
@@ -116,6 +118,10 @@ export interface Utterance {
 interface CueRun {
   cue: Cue;
   when: Expr | null;
+  /** Start early while this holds; at the window's end the cue starts without it. */
+  prefer: Expr | null;
+  /** The cue plays bar talk. */
+  talk: boolean;
   state: 'pending' | 'armed' | 'playing' | 'done' | 'skipped';
   startAt: number | null;
   endAt: number | null;
@@ -208,6 +214,17 @@ export class Shift {
   servedGrade: Record<string, DrinkQuality> = {};
   /** The echo row playing its behaviour state now (a face held a beat). */
   echoState: { id: string; state: string | null; at: number } | null = null;
+  /** The hands' rag: taken up at Listen, put down at its release. A pose only. */
+  rag: Rag | null = null;
+  readonly ragParams: RagParams;
+  /** Stations gone quiet: faces to their glasses until the station's next word. */
+  settled: Record<StationId, { since: number } | null> = { s1: null, s2: null, s3: null };
+  /** When each station last spoke up again (the turn back). */
+  unsettledAt: Record<StationId, number> = { s1: -Infinity, s2: -Infinity, s3: -Infinity };
+  /** A hold on a settled station, answered by a lifted glass. */
+  quiet: { channel: StationId; cid: string | null; at: number } | null = null;
+  /** The station the neighbour mark sits under: the last one that spoke unheard. */
+  neighbourAt: StationId = 's3';
   close: CloseState | null = null;
   stake: Stake | null = null;
   score = 0;
@@ -234,6 +251,8 @@ export class Shift {
   private echoesPlayed = new Set<string>();
   /** The drink being built holds a pour judged Good or better. */
   private goodPour = false;
+  /** The end of the last word begun on each channel. */
+  private lastWordEnd: Record<Channel, number> = { s1: -Infinity, s2: -Infinity, s3: -Infinity, staff: -Infinity };
 
   constructor(bundle: Bundle, opts: ShiftOptions = {}) {
     this.bundle = bundle;
@@ -249,6 +268,7 @@ export class Shift {
     this.bandMult = this.tuning.onboarding.bandMult * (this.background ? (this.tuning.backgrounds[this.background]?.bandMult ?? 1) : 1);
     this.taught = new Set(opts.taught ?? []);
     this.zoneDelay = this.tuning.helpers.wiliSet;
+    this.ragParams = this.tuning.listen?.rag ?? DEFAULT_RAG;
     this.now = -(this.tuning.intro.card + this.tuning.intro.fade);
     this.chalk = Object.fromEntries(
       (['bottle', 'neighbour', 'hands_busy', 'shaker', 'register', 'jar', 'napkin_slot'] as const).map((k) => [k, { on: false, at: 0 }]),
@@ -279,12 +299,17 @@ export class Shift {
     }
 
     // Cues.
-    this.cueRuns = night.cues.map((cue) => ({ cue, when: cue.when ? parseExpr(cue.when) : null, state: 'pending', startAt: null, endAt: null }));
+    this.cueRuns = night.cues.map((cue) => ({
+      cue, when: cue.when ? parseExpr(cue.when) : null, prefer: cue.prefer ? parseExpr(cue.prefer) : null,
+      talk: !!night.knots[cue.knot]?.ambience, state: 'pending', startAt: null, endAt: null,
+    }));
     for (const r of this.cueRuns) {
       this.at(r.cue.at, () => undefined);
       if (r.cue.until !== undefined) {
         this.at(r.cue.until, () => {
           this.evaluateCues();
+          // The window's end: a cue that was waiting for a better moment starts now, or is skipped.
+          if (r.state === 'pending' && this.inPlay) this.tryCue(r, true);
           if (r.state === 'pending') this.skipCue(r);
         });
       }
@@ -672,9 +697,23 @@ export class Shift {
     const d = this.tuning.drain;
     let m = 1;
     if (d.wavePhases.includes(this.phase)) m *= d.waveUnserved;
-    if (this.listen) m *= d.listen;
+    // A hold on a quiet channel costs the time it takes and nothing more.
+    if (this.listen && (!this.tuning.listen?.drainOnSpeech || this.heldSpeech())) m *= d.listen;
     else if (this.build && this.build.cid === c.id && this.build.steps.length > 0) m *= d.building;
     return m;
+  }
+
+  /** The held channel has speech: a line is playing, or one ended less than the settle time ago. */
+  private heldSpeech(): boolean {
+    const ch = this.listen?.channel;
+    const L = this.tuning.listen;
+    if (!ch || !L) return false;
+    for (const u of this.utterances) {
+      if (u.channel !== ch || u.start > this.now + EPS) continue;
+      const last = u.words[u.words.length - 1];
+      if (last && this.now < last.end + L.settleAfter - EPS) return true;
+    }
+    return false;
   }
 
   private patienceZero(c: Customer): void {
@@ -722,6 +761,11 @@ export class Shift {
   private scheduleLeave(c: Customer): void {
     if (c.state !== 'staying') return;
     const a = c.arrival;
+    if (a.stayToClose) {
+      // On the stool until the lights come up: the house's close walks them out.
+      c.leaveAt = null;
+      return;
+    }
     let t = (c.lastServeAt ?? this.now) + a.dwell;
     if (a.stayUntil !== undefined) t = Math.max(t, a.stayUntil);
     if (a.stayAfterReply !== undefined && c.replyEndAt !== null) t = Math.max(t, c.replyEndAt + a.stayAfterReply);
@@ -756,8 +800,9 @@ export class Shift {
     c.state = 'leaving';
     c.leftAt = this.now;
     this.emit({ type: 'leave', cid: c.id, reason });
-    // The neighbour mark sits under S3 and leaves with whoever sits there (the valets, 3:40).
-    if (c.seat === 's3' && this.chalk.neighbour.on) this.chalkOff('neighbour', false);
+    // The neighbour mark sits under a station and leaves with whoever sits there (the valets, 3:40).
+    if (c.seat === this.neighbourAt && this.chalk.neighbour.on) this.chalkOff('neighbour', false);
+    if (c.seat && this.settled[c.seat]) this.unsettle(c.seat);
     this.at(this.now + walk, () => {
       c.state = 'gone';
       this.emit({ type: 'gone', cid: c.id });
@@ -816,6 +861,7 @@ export class Shift {
     if (!this.inPlay) return; // refused silently (before the glass, at close)
     if (this.listen) {
       this.emit({ type: 'refused', reason: 'listen', slot });
+      this.ragPress();
       this.handsBusy();
       return;
     }
@@ -916,6 +962,7 @@ export class Shift {
     if (this.listen) {
       if (this.build?.methodReady) {
         this.emit({ type: 'refused', reason: 'listen', slot: null });
+        this.ragPress();
         this.handsBusy();
       }
       return;
@@ -1077,6 +1124,9 @@ export class Shift {
     if (this.listen) {
       if (this.listen.channel === channel) return;
       this.closeHold(t);
+    } else {
+      // The hands take the rag. The wipe starts once it is in hand.
+      this.rag = { from: t, to: null, wipeFrom: t + this.ragParams.take, phase: 0, pressAt: null };
     }
     if (this.pour) this.finishPour(Math.max(t, this.pour.t0), false);
     if (this.shake) this.abandonShake();
@@ -1084,6 +1134,40 @@ export class Shift {
     this.listen = { channel, from: t };
     if (channel) this.holds[channel].push({ from: t, to: null });
     this.emit({ type: 'listen', on: true, channel, t });
+    // A hold on a station that has gone quiet is answered at once.
+    this.quiet = null;
+    if (channel && channel !== 'staff' && this.settled[channel]) {
+      const who = this.customers.find((c) => c.seat === channel && (c.state === 'waiting' || c.state === 'staying'));
+      this.quiet = { channel, cid: who?.id ?? null, at: t };
+      this.emit({ type: 'quiet', channel, cid: who?.id ?? null, t });
+    }
+  }
+
+  /** A pour refused while listening: the wiping hand stops and presses flat. */
+  private ragPress(): void {
+    const r = this.rag;
+    if (!r || r.to !== null) return;
+    r.phase = ragPhase(r, this.now, this.ragParams);
+    r.wipeFrom = this.now + this.ragParams.press;
+    r.pressAt = this.now;
+  }
+
+  private settle(ch: StationId, lastEnd: number): void {
+    if (!this.inPlay || this.settled[ch]) return;
+    if (this.lastWordEnd[ch] > lastEnd + EPS) return; // the station has spoken since
+    if (!this.channelSpeakerPresent(ch)) return;
+    this.settled[ch] = { since: this.now };
+    this.emit({ type: 'settled', channel: ch, on: true });
+    // A chalk mark never invites a hold on silent men. It returns with the next unheard word.
+    if (this.chalk.neighbour.on && this.neighbourAt === ch) this.chalkOff('neighbour', false);
+  }
+
+  private unsettle(ch: StationId): void {
+    if (!this.settled[ch]) return;
+    this.settled[ch] = null;
+    this.unsettledAt[ch] = this.now;
+    if (this.quiet?.channel === ch) this.quiet = null;
+    this.emit({ type: 'settled', channel: ch, on: false });
   }
 
   private closeHold(t: number): void {
@@ -1099,6 +1183,13 @@ export class Shift {
     this.closeHold(t);
     const ch = this.listen.channel;
     this.listen = null;
+    this.quiet = null;
+    if (this.rag && this.rag.to === null) {
+      // The rag goes down where the hand is. A pour pressed on this frame is taken: nothing waits for the pose.
+      this.rag.phase = ragPhase(this.rag, t, this.ragParams);
+      this.rag.wipeFrom = Infinity;
+      this.rag.to = t;
+    }
     this.emit({ type: 'listen', on: false, channel: ch, t });
   }
 
@@ -1146,6 +1237,8 @@ export class Shift {
     if (path.startsWith('flag.')) return this.flags[path.slice(5)] ?? false;
     if (path === 'shift.front') return this.frontStation() ?? '';
     if (path === 'shift.unstarted') return this.unstarted();
+    // An order is waiting or a drink is being built: the hands have somewhere to be.
+    if (path === 'shift.busy') return !!this.build || this.customers.some((c) => this.isWaiting(c));
     if (path === 'shift.phase' || path === 'phase') return this.phase;
     if (path === 'shift.t') return this.now;
     if (path === 'background') return this.background ?? 'none';
@@ -1159,16 +1252,28 @@ export class Shift {
 
   private say(o: {
     channel: Channel; speaker: string; cid: string | null; text: string; knot: string; lineId: string | null;
-    cue: string | null; free: boolean; bark: boolean; anchors: NonNullable<Line['anchors']>; start: number; crumb?: string;
+    cue: string | null; free: boolean; bark: boolean; anchors: NonNullable<Line['anchors']>; start: number; crumb?: string; talk?: boolean;
   }): Utterance {
     const text = resolveMarkup(o.text, this.gender);
     const words = timeLine(text, o.start, 1, this.speech);
     const u: Utterance = {
       id: ++this.uttSeq, cue: o.cue, knot: o.knot, lineId: o.lineId, channel: o.channel, speaker: o.speaker, cid: o.cid,
-      text, words, free: o.free, bark: o.bark, anchors: o.anchors, captured: words.map(() => null), clear: words.map(() => null),
+      text, words, free: o.free, bark: o.bark, talk: !!o.talk, anchors: o.anchors, captured: words.map(() => null), clear: words.map(() => null),
       start: o.start, end: lineEnd(words, this.speech),
     };
     this.utterances.push(u);
+    const L = this.tuning.listen;
+    const last = words[words.length - 1];
+    if (L && last) {
+      // An overheard cue's station settles a beat after its last word. (Every line gets the timer: Listen's drain turns there.)
+      const ch = o.channel;
+      const overheard = o.cue !== null && !o.free && ch !== 'staff';
+      this.at(last.end + L.settleAfter, () => {
+        if (overheard) this.settle(ch as StationId, last.end);
+      });
+      // Bar talk keeps clear of an authored overheard line: it looks again when the gap has passed.
+      if (overheard && !o.talk) this.at(u.end + L.talkGap, () => undefined);
+    }
     this.at(u.start, () => this.emit({ type: 'line_start', utt: u.id }));
     words.forEach((w, i) => {
       this.at(w.start, () => this.wordStart(u, i));
@@ -1194,8 +1299,15 @@ export class Shift {
     const free = this.isFree(u);
     const clear = free || this.listen?.channel === u.channel;
     u.clear[i] = clear;
+    const w = u.words[i] as TimedWord;
+    this.lastWordEnd[u.channel] = Math.max(this.lastWordEnd[u.channel], w.end);
+    if (u.channel !== 'staff' && this.settled[u.channel]) this.unsettle(u.channel);
     this.emit({ type: 'word_start', utt: u.id, index: i, clear });
-    if (!clear && this.inPlay) this.chalkOn('neighbour');
+    if (!clear && this.inPlay) {
+      // The mark sits under whoever is speaking unheard.
+      if (u.channel !== 'staff') this.neighbourAt = u.channel;
+      this.chalkOn('neighbour');
+    }
   }
 
   private wordMid(u: Utterance, i: number): void {
@@ -1236,7 +1348,7 @@ export class Shift {
       const cid = self?.id ?? (this.customer(speaker) ? speaker : null);
       last = this.say({
         channel, speaker, cid, text: line.text, knot: knotId, lineId: line.id ?? null, cue,
-        free: !!k.free || !!k.bark, bark: !!k.bark, anchors: line.anchors ?? [], start: t,
+        free: !!k.free || !!k.bark, bark: !!k.bark, talk: !!k.ambience, anchors: line.anchors ?? [], start: t,
         ...(line.crumb ? { crumb: line.crumb } : {}),
       });
       t = last.end + this.speech.lineGap;
@@ -1258,29 +1370,62 @@ export class Shift {
 
   private evaluateCues(): void {
     if (!this.inPlay) return;
-    for (const r of this.cueRuns) {
-      if (r.state !== 'pending') continue;
-      const c = r.cue;
-      if (this.now < c.at - EPS) continue;
-      if (c.until !== undefined && this.now > c.until + EPS) {
-        this.skipCue(r);
-        continue;
-      }
-      if (c.after) {
-        const o = this.cueRuns.find((x) => x.cue.id === c.after?.cue);
-        const ok = o && (o.state === 'skipped' || (o.state === 'done' && o.endAt !== null && this.now >= o.endAt + c.after.gap - EPS));
-        if (!ok) continue;
-      }
-      const ch = this.resolveChannel(c.channel);
-      if (!ch) continue;
-      if (ch !== 'staff' && this.cueChannelCid(c) === null && !this.channelSpeakerPresent(ch)) continue;
-      if (this.utterances.some((u) => u.channel === ch && u.end > this.now + EPS && !u.bark)) continue;
-      if (r.when && !truthy(evalExpr(r.when, this.resolve))) continue;
-      if (c.delay) {
-        r.state = 'armed';
-        this.at(this.now + c.delay, () => this.startCue(r));
-      } else this.startCue(r);
+    for (const r of this.cueRuns) this.tryCue(r, false);
+  }
+
+  /** Start a pending cue if its moment has come. `last` is the end of its window: it no longer waits for `prefer`. */
+  private tryCue(r: CueRun, last: boolean): void {
+    if (r.state !== 'pending') return;
+    const c = r.cue;
+    if (this.now < c.at - EPS) return;
+    if (c.until !== undefined && this.now > c.until + EPS) {
+      this.skipCue(r);
+      return;
     }
+    if (c.after) {
+      const o = this.cueRuns.find((x) => x.cue.id === c.after?.cue);
+      const ok = o && (o.state === 'skipped' || (o.state === 'done' && o.endAt !== null && this.now >= o.endAt + c.after.gap - EPS));
+      if (!ok) return;
+    }
+    const ch = this.resolveChannel(c.channel);
+    if (!ch) return;
+    if (ch !== 'staff' && this.cueChannelCid(c) === null && !this.channelSpeakerPresent(ch)) return;
+    if (this.utterances.some((u) => u.channel === ch && u.end > this.now + EPS && !u.bark)) return;
+    if (r.when && !truthy(evalExpr(r.when, this.resolve))) return;
+    if (r.talk && !this.talkClear(r)) return;
+    if (r.prefer && !last && !truthy(evalExpr(r.prefer, this.resolve))) return;
+    if (c.delay) {
+      r.state = 'armed';
+      this.at(this.now + c.delay, () => this.startCue(r));
+    } else this.startCue(r);
+  }
+
+  /** An overheard cue: a station's, and neither free nor a bark. */
+  private overheardCue(r: CueRun): boolean {
+    const k = this.night.knots[r.cue.knot];
+    return r.cue.channel !== 'staff' && !!k && !k.free && !k.bark;
+  }
+
+  /**
+   * Bar talk waits for its speaker to be served and not the front (the front is heard for free),
+   * plays one line at a time, and keeps clear of the authored overheard cues.
+   */
+  private talkClear(r: CueRun): boolean {
+    const c = this.customer(r.cue.channel);
+    if (!c || c.state !== 'staying' || this.front() === c) return false;
+    const gap = this.tuning.listen?.talkGap ?? 0;
+    for (const u of this.utterances) {
+      if (u.cue === null || u.free || u.channel === 'staff') continue;
+      if (u.end > this.now + EPS) return false;
+      if (!u.talk && this.now < u.end + gap - EPS) return false;
+    }
+    for (const o of this.cueRuns) {
+      if (o === r || o.talk || !this.overheardCue(o)) continue;
+      if (o.state === 'armed' || o.state === 'playing') return false;
+      // An authored cue whose window is open may start at any moment.
+      if (o.state === 'pending' && o.cue.until !== undefined && this.now >= o.cue.at - EPS) return false;
+    }
+    return true;
   }
 
   private channelSpeakerPresent(ch: Channel): boolean {

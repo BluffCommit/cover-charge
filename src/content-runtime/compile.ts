@@ -50,7 +50,7 @@ export const EMPTY_SEASON: Season = { barks: {}, echoes: [], crumbs: {}, events:
 export const PATCH_DIR = 'm1/';
 
 function knotWords(k: Knot): number {
-  if (k.bark) return 0;
+  if (k.bark || k.ambience) return 0;
   let n = (k.lines ?? []).reduce((s, l) => s + countWords(l.text), 0);
   if (k.variants) n += Math.max(0, ...k.variants.map((v) => v.lines.reduce((s, l) => s + countWords(l.text), 0)));
   if (k.options) {
@@ -156,6 +156,17 @@ export function checkNight(n: Night, rail: Rail, tiers: string[], methods: strin
         if (c.text.split(/\s+/).length > 10) add('E-N1-RULE', `knot ${kid}: option over 10 words`, [...at, 'options', 'choices', ci, 'text']);
       });
     }
+    if (k.ambience) {
+      // Bar talk is filler: it is overheard, it leads nowhere, and it is one person talking.
+      const rule = (m: string, path: Array<string | number>) => add('E-N1-RULE', `knot ${kid}: bar talk ${m}`, path);
+      if (k.free || k.bark) rule('cannot also be free or a bark', [...at, k.free ? 'free' : 'bark']);
+      if (k.options) rule('cannot carry options', [...at, 'options']);
+      for (const { l, path } of all) {
+        if (l.anchors?.length) rule('cannot carry an anchor', [...path, 'anchors']);
+        if (l.crumb) rule('cannot carry a crumb', [...path, 'crumb']);
+        if (l.who !== 'self') rule("is said by the customer on its cue's channel (who: self)", [...path, 'who']);
+      }
+    }
     knotLines.set(kid, ids);
   }
   const cueIds = new Set(n.cues.map((c) => c.id));
@@ -165,6 +176,15 @@ export function checkNight(n: Night, rail: Rail, tiers: string[], methods: strin
     if (!n.knots[c.knot]) ref(`cue ${c.id}: unknown knot ${c.knot}`, [...at, 'knot']);
     if (!channels.has(c.channel)) ref(`cue ${c.id}: unknown channel ${c.channel}`, [...at, 'channel']);
     if (c.when) tryExpr(`cue ${c.id}`, c.when, add, [...at, 'when']);
+    if (c.prefer) {
+      tryExpr(`cue ${c.id}`, c.prefer, add, [...at, 'prefer']);
+      if (c.until === undefined) add('E-N1-RULE', `cue ${c.id}: prefer needs until (the moment it stops waiting)`, [...at, 'prefer']);
+    }
+    if (n.knots[c.knot]?.ambience) {
+      if (!arrivalIds.has(c.channel)) add('E-N1-RULE', `cue ${c.id}: bar talk needs a customer as its channel`, [...at, 'channel']);
+      if (c.until === undefined) add('E-N1-RULE', `cue ${c.id}: bar talk needs a window (until)`, [...at, 'until']);
+      if (c.stake || c.onEnd || c.onSkip) add('E-N1-RULE', `cue ${c.id}: bar talk carries no stake and moves nobody`, at);
+    }
     if (c.after && !cueIds.has(c.after.cue)) ref(`cue ${c.id}: after unknown cue ${c.after.cue}`, [...at, 'after', 'cue']);
     if (c.until !== undefined && c.until < c.at) add('E-N1-RULE', `cue ${c.id}: until before at`, [...at, 'until']);
     for (const key of ['onEnd', 'onSkip'] as const) {

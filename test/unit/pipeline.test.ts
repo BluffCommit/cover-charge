@@ -157,6 +157,53 @@ describe('content build: planted errors report source, file, line and code', () 
     expect(out.findings.some((f) => f.code === 'E-VERIFY' && f.message.includes('act_nowhere'))).toBe(true);
     expect(out.files).toEqual({});
   });
+
+  // Bar talk: a knot marked ambience, played by a cue on a customer's channel inside a window.
+  const NIGHT = 'nights/n1.yaml';
+  const barTalk = (s: { night: Record<string, string> }, knot: string, cue: string): { knot: number; cue: number } => {
+    swap(s.night, NIGHT, '  k_walk:', `  k_bar:    ${knot}\n  k_walk:`);
+    swap(s.night, NIGHT, 'helpers: {', `  - ${cue}\nhelpers: {`);
+    const text = s.night[NIGHT] as string;
+    return { knot: lineOf(text, 'k_bar:'), cue: lineOf(text, 'id: c_bar') };
+  };
+  const GOOD_KNOT = '{ ambience: true, lines: [{ who: self, text: "[bar talk]" }] }';
+  const GOOD_CUE = '{ id: c_bar, at: 14, until: 20, channel: a1, knot: k_bar, prefer: "shift.busy" }';
+
+  it('bar talk written to the rules builds, and adds nothing to the word count', () => {
+    const plain = build();
+    const out = build((s) => barTalk(s, GOOD_KNOT, GOOD_CUE));
+    expect(errorsOf(out)).toEqual([]);
+    const n = (out.bundle as Bundle).nights['n1'];
+    expect(n?.knots['k_bar']?.ambience).toBe(true);
+    expect(n?.cues.find((c) => c.id === 'c_bar')?.prefer).toBe('shift.busy');
+    expect((out.bundle as Bundle).words['n1']).toBe((plain.bundle as Bundle).words['n1']);
+  });
+
+  it('bar talk that carries an anchor', () => {
+    let at = { knot: 0, cue: 0 };
+    const out = build((s) => (at = barTalk(s, '{ ambience: true, lines: [{ who: self, text: "[bar talk] Name.", anchors: [{ word: Name, id: name_b, kind: who }] }] }', GOOD_CUE)));
+    expectError(out, 'night:nights/n1.yaml', at.knot, 'E-N1-RULE');
+  });
+
+  it('bar talk said by somebody other than the customer on its channel', () => {
+    let at = { knot: 0, cue: 0 };
+    const out = build((s) => (at = barTalk(s, '{ ambience: true, lines: [{ who: staff1, text: "[bar talk]" }] }', GOOD_CUE)));
+    expectError(out, 'night:nights/n1.yaml', at.knot, 'E-N1-RULE');
+  });
+
+  it('bar talk on a station instead of a customer, or with no window', () => {
+    let at = { knot: 0, cue: 0 };
+    const station = build((s) => (at = barTalk(s, GOOD_KNOT, GOOD_CUE.replace('channel: a1', 'channel: s2'))));
+    expectError(station, 'night:nights/n1.yaml', at.cue, 'E-N1-RULE');
+    const open = build((s) => (at = barTalk(s, GOOD_KNOT, '{ id: c_bar, at: 14, channel: a1, knot: k_bar }')));
+    expectError(open, 'night:nights/n1.yaml', at.cue, 'E-N1-RULE');
+  });
+
+  it('a cue\'s prefer that does not parse', () => {
+    let at = { knot: 0, cue: 0 };
+    const out = build((s) => (at = barTalk(s, GOOD_KNOT, GOOD_CUE.replace('"shift.busy"', '"shift.busy and"'))));
+    expectError(out, 'night:nights/n1.yaml', at.cue, 'E-N1-EXPR');
+  });
 });
 
 describe('content:verify', () => {
