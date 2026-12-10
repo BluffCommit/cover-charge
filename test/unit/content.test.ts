@@ -121,6 +121,7 @@ describe('the committed bundle (content-dist/)', () => {
     expect(n1.cues.map((c) => [c.id, c.at])).toEqual([
       ['lalo_setup', 1], ['lalo_knife', 7], ['valet_hook', 55], ['valet_exchange', 70], ['lalo_daiquiri', 138],
       ['lalo_verdict', 138], ['c6_question', 138], ['valet_repeat', 192], ['valets_leave', 220], ['lalo_last_call', 270],
+      ['bar_talk_1', 224], ['bar_talk_2', 238], ['bar_talk_3', 250], ['bar_talk_4', 278],
     ]);
   });
 

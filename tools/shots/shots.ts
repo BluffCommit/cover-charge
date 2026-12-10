@@ -50,6 +50,12 @@ const LISTEN: Record<string, NonNullable<Shot['expectListen']>> = {
   'valets-settled': { rag: false, settled: ['s3'], noChalk: ['neighbour'] },
   // A hold on the settled valets: the rag is out and the nearer face answers.
   'quiet-hold': { rag: true, settled: ['s3'], quiet: 's3', noChalk: ['neighbour'] },
+  // Bar talk going by unheard at S1: the mark has moved under the speaker.
+  'talk-garble': { rag: false, settled: [], chalk: ['neighbour'] },
+  // The same line held: the rag is out, and the mark was learned on the valets.
+  'talk-listen': { rag: true, settled: [], noChalk: ['neighbour'] },
+  // The speaker has gone back to his glass: S1 settled, the mark hidden.
+  'talk-settled': { rag: false, settled: ['s1'], noChalk: ['neighbour'] },
 };
 
 const states: Array<[string, string]> = [
@@ -68,6 +74,9 @@ const states: Array<[string, string]> = [
   ['exchange-listen', '?debug=74.2&bot=listen'],
   ['valets-settled', '?debug=84.5'],
   ['quiet-hold', '?debug=85.6&bot=probe'],
+  ['talk-garble', '?debug=228.8'],
+  ['talk-listen', '?debug=229.2&bot=ears'],
+  ['talk-settled', '?debug=233'],
   ['daiquiri-shake', '?debug=146.4'],
   ['options', '?debug=154.0'],
   ['close-register', '?debug=309.5'],

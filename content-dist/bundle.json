@@ -1,6 +1,6 @@
 {
  "version": 2,
- "hash": "a6bfa3c7",
+ "hash": "e52cb916",
  "tuning": {
   "speech": {
    "wordSec": 0.38,
@@ -643,7 +643,8 @@
       "cuba_libre"
      ],
      "dwell": 20,
-     "bark": "Cuba Libre."
+     "bark": "Cuba Libre.",
+     "stayToClose": true
     },
     {
      "id": "c11",
@@ -667,7 +668,8 @@
       "coke"
      ],
      "dwell": 20,
-     "bark": "A Coke."
+     "bark": "A Coke.",
+     "stayToClose": true
     }
    ],
    "knots": {
@@ -918,6 +920,42 @@
        "text": "Tomorrow. Thinner limes."
       }
      ]
+    },
+    "ambience_tourist_dining_room_roped": {
+     "ambience": true,
+     "lines": [
+      {
+       "who": "self",
+       "text": "Our hotel roped off the dining room."
+      }
+     ]
+    },
+    "ambience_regular_wash_rained": {
+     "ambience": true,
+     "lines": [
+      {
+       "who": "self",
+       "text": "It rained on my wash again."
+      }
+     ]
+    },
+    "ambience_tourist_mother_calls": {
+     "ambience": true,
+     "lines": [
+      {
+       "who": "self",
+       "text": "My mother calls the hotel every morning."
+      }
+     ]
+    },
+    "ambience_regular_building_north": {
+     "ambience": true,
+     "lines": [
+      {
+       "who": "self",
+       "text": "My building's up north till it cools."
+      }
+     ]
     }
    },
    "cues": [
@@ -1007,6 +1045,37 @@
      "at": 270,
      "channel": "staff",
      "knot": "lalo_last_call"
+    },
+    {
+     "id": "bar_talk_1",
+     "at": 224,
+     "until": 238,
+     "channel": "c9",
+     "knot": "ambience_tourist_dining_room_roped",
+     "prefer": "shift.busy"
+    },
+    {
+     "id": "bar_talk_2",
+     "at": 238,
+     "until": 250,
+     "channel": "c10",
+     "knot": "ambience_regular_wash_rained",
+     "prefer": "shift.busy"
+    },
+    {
+     "id": "bar_talk_3",
+     "at": 250,
+     "until": 264,
+     "channel": "c11",
+     "knot": "ambience_tourist_mother_calls",
+     "prefer": "shift.busy"
+    },
+    {
+     "id": "bar_talk_4",
+     "at": 278,
+     "until": 288,
+     "channel": "c10",
+     "knot": "ambience_regular_building_north"
     }
    ],
    "helpers": {

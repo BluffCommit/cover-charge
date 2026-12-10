@@ -1,7 +1,7 @@
 // The listening rules added after the first playtests: the rag in the hands, stations that show
 // when they have gone quiet, and bar talk in the back half of the night.
-// Headless, from the committed bundle. The bar-talk rows are added here with placeholder
-// lines, in the shape the night file will carry them.
+// Headless, from the committed bundle, which carries the night's bar-talk rows. Where a test
+// needs the night without them, it strips them here.
 import { describe, expect, it } from 'vitest';
 import bundleJson from '../../content-dist/bundle.json';
 import { BundleSchema, type Bundle, type Night } from '../../src/content-runtime/schema';
@@ -15,22 +15,25 @@ import type { Intent, SimEvent } from '../../src/sim/types';
 const bundle = BundleSchema.parse(bundleJson);
 const L = bundle.tuning.listen as NonNullable<Bundle['tuning']['listen']>;
 
+/** The night's four bar-talk cues, in order. */
 const TALK = ['bar_talk_1', 'bar_talk_2', 'bar_talk_3', 'bar_talk_4'] as const;
+/** The two customers who stay to the close. */
+const STAYS = ['c10', 'c12'] as const;
 
-/** The night with four lines of bar talk and two customers who stay to the close. */
+/** The shipped night, changed for one test. */
 function withTalk(change: (n: Night) => void = () => undefined): Bundle {
   const b = structuredClone(bundle);
-  const n = b.nights['n1'] as Night;
-  TALK.forEach((id, i) => (n.knots[id] = { ambience: true, lines: [{ who: 'self', text: `[bar talk ${i + 1}] five six seven.` }] }));
-  n.cues.push(
-    { id: 'bar_talk_1', at: 224, until: 238, channel: 'c9', knot: 'bar_talk_1', prefer: 'shift.busy' },
-    { id: 'bar_talk_2', at: 238, until: 250, channel: 'c10', knot: 'bar_talk_2', prefer: 'shift.busy' },
-    { id: 'bar_talk_3', at: 250, until: 264, channel: 'c11', knot: 'bar_talk_3', prefer: 'shift.busy' },
-    { id: 'bar_talk_4', at: 278, until: 288, channel: 'c10', knot: 'bar_talk_4' },
-  );
-  for (const a of n.arrivals) if (a.id === 'c10' || a.id === 'c12') a.stayToClose = true;
-  change(n);
+  change(b.nights['n1'] as Night);
   return BundleSchema.parse(b);
+}
+
+/** The shipped night without its bar talk and its stays: the first build's night, with the listening rules. */
+function rowless(): Bundle {
+  return withTalk((n) => {
+    n.cues = n.cues.filter((c) => !(TALK as readonly string[]).includes(c.id));
+    for (const [id, k] of Object.entries(n.knots)) if (k.ambience) delete n.knots[id];
+    for (const a of n.arrivals) delete a.stayToClose;
+  });
 }
 
 function run(b: Bundle = bundle, plan: Partial<BotPlan> = {}, until = 420, dt = TICK) {
@@ -154,14 +157,22 @@ describe('a station that has gone quiet shows it', () => {
     const exchange = cueAt(ref.log, 'valet_exchange', 'start') as number;
     const end = cueAt(ref.log, 'valet_exchange', 'end') as number;
     expect(s3.filter((e) => e.t > exchange + 1e-6 && e.t < end)).toHaveLength(0);
+    // Once the valets go, S3 stays unsettled until the next customer there speaks.
     const left = of(ref.log, 'leave').find((e) => e.cid === 'valets')?.t as number;
-    expect(s3.filter((e) => e.on && e.t >= left - 1e-6)).toHaveLength(0);
+    const next = ref.sim.utterances.find((u) => u.channel === 's3' && u.start > left)?.start ?? Infinity;
+    expect(s3.filter((e) => e.on && e.t >= left - 1e-6 && e.t < next)).toHaveLength(0);
     expect(ref.sim.settled).toEqual({ s1: null, s2: null, s3: null });
   });
 
   it('lines said to the bartender settle nobody', () => {
-    // The daiquirí customer asks his question from S2: free speech, not overheard.
-    expect(of(ref.log, 'settled').filter((e) => e.channel === 's2')).toHaveLength(0);
+    // The daiquirí customer asks his question from S2: free speech, not overheard. S2 first
+    // settles after the bar talk said there.
+    const asked = lastWordEnd(ref.sim, 'c6_question');
+    expect(asked).toBeGreaterThan(0);
+    const firstTalk = ref.sim.utterances.find((u) => u.talk && u.channel === 's2')?.start as number;
+    expect(firstTalk).toBeGreaterThan(asked);
+    expect(of(ref.log, 'settled').filter((e) => e.channel === 's2' && e.t < firstTalk)).toHaveLength(0);
+    expect(of(run(rowless()).log, 'settled').filter((e) => e.channel === 's2')).toHaveLength(0);
   });
 
   it('the neighbour mark hides while its station is settled and returns with the next unheard word', () => {
@@ -265,6 +276,25 @@ describe('bar talk in the back half', () => {
   const talk = withTalk();
   const ref = run(talk);
   const lines = (sim: Shift) => sim.utterances.filter((u) => u.talk);
+
+  it('the night ships four lines of bar talk in their windows, and two customers who stay', () => {
+    const n = talk.nights['n1'] as Night;
+    const cues = TALK.map((id) => n.cues.find((c) => c.id === id));
+    expect(cues.map((c) => [c?.at, c?.until, c?.channel, c?.knot, c?.prefer ?? null])).toEqual([
+      [224, 238, 'c9', 'ambience_tourist_dining_room_roped', 'shift.busy'],
+      [238, 250, 'c10', 'ambience_regular_wash_rained', 'shift.busy'],
+      [250, 264, 'c11', 'ambience_tourist_mother_calls', 'shift.busy'],
+      [278, 288, 'c10', 'ambience_regular_building_north', null],
+    ]);
+    for (const c of cues) {
+      const k = n.knots[c?.knot as string];
+      expect(k?.ambience).toBe(true);
+      expect(k?.lines?.every((l) => l.who === 'self' && !l.anchors?.length)).toBe(true);
+    }
+    // Every ambience knot in the night is one of these four.
+    expect(Object.entries(n.knots).filter(([, k]) => k.ambience).map(([id]) => id).sort()).toEqual(cues.map((c) => c?.knot).sort());
+    expect(n.arrivals.filter((a) => a.stayToClose).map((a) => a.id)).toEqual([...STAYS]);
+  });
 
   it('the rows pass the night\'s checks and stay out of the word count', () => {
     const issues: string[] = [];
@@ -404,14 +434,14 @@ describe('bar talk in the back half', () => {
   });
 
   it('the two who stay are on their stools until the lights come up', () => {
-    for (const cid of ['c10', 'c12']) {
+    for (const cid of STAYS) {
       const left = of(ref.log, 'leave').filter((e) => e.cid === cid);
       expect(left.map((e) => e.reason)).toEqual(['close']);
       expect(left[0]?.t).toBeCloseTo(ref.sim.endAt, 6);
     }
     // Without the stay they are gone 20 s after their drinks, and the bar is empty from about 4:37.
-    const base = run();
-    for (const cid of ['c10', 'c12']) expect(of(base.log, 'leave').find((e) => e.cid === cid)?.reason).toBe('dwell');
+    const base = run(rowless());
+    for (const cid of STAYS) expect(of(base.log, 'leave').find((e) => e.cid === cid)?.reason).toBe('dwell');
     expect(Math.max(...of(base.log, 'leave').filter((e) => e.reason === 'dwell').map((e) => e.t))).toBeLessThan(280);
   });
 
@@ -425,7 +455,7 @@ describe('bar talk in the back half', () => {
   });
 
   it('the night without the rows is the night as it was', () => {
-    const base = run();
+    const base = run(rowless());
     expect(base.sim.utterances.filter((u) => u.talk)).toHaveLength(0);
     expect(of(base.log, 'serve').length).toBe(of(ref.log, 'serve').length);
     expect(base.sim.score).toBe(ref.sim.score);

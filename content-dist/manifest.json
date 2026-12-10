@@ -3,8 +3,8 @@
  "validator": "m1.2",
  "files": {
   "bundle.json": {
-   "sha256": "d0d622ff12482bf4ec235d95b1b9448706d54d23b548413753503201d1a658c5",
-   "bytes": 19305
+   "sha256": "fde3c88863b9aac1183e58ead2331ec7b1334312d206342b7057000970dc46d6",
+   "bytes": 20751
   },
   "ink/prologue.json": {
    "sha256": "e7e9de0964e412c6eaecfce56e9e750e956f6648cf6f44b09495472f4f79ac1a",
