@@ -1,6 +1,6 @@
 {
  "version": 2,
- "hash": "14303b17",
+ "hash": "549ab141",
  "tuning": {
   "speech": {
    "wordSec": 0.38,
@@ -693,7 +693,7 @@
       "daiquiri"
      ],
      "dwell": 20,
-     "bark": "A daiquiri, please."
+     "bark": "One of those daiquiris."
     }
    ],
    "knots": {
