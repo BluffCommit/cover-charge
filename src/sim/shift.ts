@@ -296,6 +296,10 @@ export class Shift {
         leaveAt: null, leftAt: null, replyEndAt: null, walkedOut: false, tips: 0, lastMood: null, servedByPlayer: 0,
       };
       this.at(a.at, () => this.arrive(c));
+      if (a.oneMore) {
+        const more = a.oneMore;
+        this.at(more.at, () => this.oneMore(c, more.order ?? (c.orders[c.orders.length - 1] as string), more.bark));
+      }
     }
 
     // Cues.
@@ -544,6 +548,25 @@ export class Shift {
       if (u.start <= this.now && u.end > this.now && u.channel !== 'staff' && u.channel !== front && !u.free) out.add(u.channel);
     }
     return [...out];
+  }
+
+  /**
+   * Somebody at this station is talking where the player can overhear: from the first word
+   * of an overheard cue to its last word, the gaps between its lines included. The talk
+   * indicator follows this, so it goes out the moment the conversation's last word ends.
+   */
+  talkingAt(seat: StationId): boolean {
+    const spans = new Map<string, [number, number]>();
+    for (const u of this.utterances) {
+      if (u.channel !== seat || u.cue === null || u.free || u.bark) continue;
+      const first = u.words[0];
+      const last = u.words[u.words.length - 1];
+      if (!first || !last) continue;
+      const s = spans.get(u.cue);
+      spans.set(u.cue, s ? [Math.min(s[0], first.start), Math.max(s[1], last.end)] : [first.start, last.end]);
+    }
+    for (const [a, b] of spans.values()) if (a <= this.now + EPS && this.now < b - EPS) return true;
+    return false;
   }
 
   playing(channel?: Channel): Utterance[] {
@@ -1106,6 +1129,19 @@ export class Shift {
       c.state = 'staying';
       this.scheduleLeave(c);
     }
+  }
+
+  /** One more for the road: a served customer still on the stool orders again, with a free bark. */
+  private oneMore(c: Customer, recipeId: string, bark: string): void {
+    if (c.state !== 'staying' || !this.inPlay || !c.seat) return;
+    c.state = 'barking';
+    c.leaveAt = null;
+    c.orders.push(recipeId);
+    const u = this.say({
+      channel: c.seat, speaker: c.id, cid: c.id, text: bark,
+      knot: `bark.${c.id}.more`, lineId: null, cue: null, free: true, bark: true, anchors: [], start: this.now,
+    });
+    this.at(u.end, () => this.ordered(c, u.end));
   }
 
   private reorder(c: Customer, recipeId: string): void {

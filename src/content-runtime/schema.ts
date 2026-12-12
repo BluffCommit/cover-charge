@@ -195,6 +195,11 @@ export const ArrivalSchema = z.strictObject({
   stayAfterReply: pos.optional(),
   /** Stays on the stool until the house lights come up. */
   stayToClose: z.boolean().optional(),
+  /**
+   * Orders once more at this time if served and still on the stool, with a free bark (not
+   * counted). The recipe is the last one ordered unless given.
+   */
+  oneMore: z.strictObject({ at: num, bark: z.string().min(1), order: id.optional() }).optional(),
   flags: z.strictObject({ ordered: id.optional(), served: id.optional(), quality: id.optional() }).optional(),
 });
 
@@ -311,4 +316,4 @@ export type InkChunk = z.infer<typeof InkChunkSchema>;
 export type Manifest = z.infer<typeof ManifestSchema>;
 
 /** Bumped whenever a rule of the build or of content:verify changes. */
-export const VALIDATOR_VERSION = 'm1.2';
+export const VALIDATOR_VERSION = 'm1.3';

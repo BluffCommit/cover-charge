@@ -27,12 +27,23 @@ function withTalk(change: (n: Night) => void = () => undefined): Bundle {
   return BundleSchema.parse(b);
 }
 
-/** The shipped night without its bar talk and its stays: the first build's night, with the listening rules. */
-function rowless(): Bundle {
+/** The shipped night without its bar talk. */
+function withoutTalk(change: (n: Night) => void = () => undefined): Bundle {
   return withTalk((n) => {
     n.cues = n.cues.filter((c) => !(TALK as readonly string[]).includes(c.id));
     for (const [id, k] of Object.entries(n.knots)) if (k.ambience) delete n.knots[id];
-    for (const a of n.arrivals) delete a.stayToClose;
+    change(n);
+  });
+}
+
+/** The shipped night without its bar talk, its stays and its last-call orders: the first build's night, with the listening rules. */
+function rowless(): Bundle {
+  return withoutTalk((n) => {
+    n.arrivals = n.arrivals.filter((a) => a.id !== 'c13');
+    for (const a of n.arrivals) {
+      delete a.stayToClose;
+      delete a.oneMore;
+    }
   });
 }
 
@@ -284,7 +295,7 @@ describe('bar talk in the back half', () => {
       [224, 238, 'c9', 'ambience_tourist_dining_room_roped', 'shift.busy'],
       [238, 250, 'c10', 'ambience_regular_wash_rained', 'shift.busy'],
       [250, 264, 'c11', 'ambience_tourist_mother_calls', 'shift.busy'],
-      [278, 288, 'c10', 'ambience_regular_building_north', null],
+      [260, 270, 'c10', 'ambience_regular_building_north', null],
     ]);
     for (const c of cues) {
       const k = n.knots[c?.knot as string];
@@ -310,9 +321,9 @@ describe('bar talk in the back half', () => {
     expect(cueAt(ref.log, 'bar_talk_1', 'start')).toBeCloseTo(order('c10'), 6);
     expect(cueAt(ref.log, 'bar_talk_2', 'start')).toBeCloseTo(order('c11'), 6);
     expect(cueAt(ref.log, 'bar_talk_3', 'start')).toBeCloseTo(order('c12'), 6);
-    expect(cueAt(ref.log, 'bar_talk_4', 'start')).toBeCloseTo(278, 6);
-    // The reference run: about 3:47, 4:00, 4:12 and 4:38.
-    [227, 240, 252, 278].forEach((t, i) => expect(Math.abs((cueAt(ref.log, TALK[i] as string, 'start') as number) - t)).toBeLessThan(1));
+    expect(cueAt(ref.log, 'bar_talk_4', 'start')).toBeCloseTo(260, 6);
+    // The reference run: about 3:47, 4:00, 4:12 and 4:20.
+    [227, 240, 252, 260].forEach((t, i) => expect(Math.abs((cueAt(ref.log, TALK[i] as string, 'start') as number) - t)).toBeLessThan(1));
     const n = talk.nights['n1'] as Night;
     for (const id of TALK) {
       const cue = n.cues.find((c) => c.id === id) as Night['cues'][number];
@@ -357,10 +368,14 @@ describe('bar talk in the back half', () => {
     const r = run(late);
     const leaveEnd = r.sim.utterances.find((u) => u.knot === 'valets_leave')?.end as number;
     expect(leaveEnd).toBeGreaterThan(227);
-    expect(cueAt(r.log, 'bar_talk_1', 'start')).toBeCloseTo(leaveEnd + L.talkGap, 6);
-    // Until then it was the valets' open window that held it, not only the line itself.
-    const order = of(r.log, 'order').find((e) => e.cid === 'c10')?.t as number;
-    expect(order).toBeLessThan(leaveEnd + L.talkGap);
+    // Not before the gap; and no later than the speaker's turn to stop being the front.
+    const start = cueAt(r.log, 'bar_talk_1', 'start') as number;
+    expect(start).toBeGreaterThanOrEqual(leaveEnd + L.talkGap - 1e-6);
+    expect(start).toBeLessThan(leaveEnd + L.talkGap + 0.5);
+    // Its speaker was served and its window open well before: the valets held it.
+    const served = of(r.log, 'serve').find((e) => e.cid === 'c9')?.t as number;
+    expect(served).toBeLessThan(224);
+    expect(leaveEnd + L.talkGap - Math.max(served, 224)).toBeGreaterThan(3);
   });
 
   it('waits for its speaker to be served and not the front', () => {
@@ -370,13 +385,19 @@ describe('bar talk in the back half', () => {
       expect(served).toBeLessThan(u.start);
       expect(c?.seat).toBe(u.channel);
     }
-    // With nobody waiting and nobody else served since, the speaker is the front: his line would be free, so it is not said.
+    // Alone at the bar, with nobody waiting and nobody else served since, the speaker is the front:
+    // his line would be free, so it is not said.
     const alone = withTalk((n) => {
-      for (const a of n.arrivals) if (a.id === 'c12') delete a.stayToClose;
+      n.arrivals = n.arrivals.filter((a) => a.id !== 'c13');
+      for (const a of n.arrivals) {
+        if (a.id === 'c12') delete a.stayToClose;
+        delete a.oneMore;
+      }
+      for (const c of n.cues) if (c.id === 'bar_talk_4') Object.assign(c, { at: 290, until: 296 });
     });
     const r = run(alone);
     expect(cueAt(r.log, 'bar_talk_4', 'start')).toBeUndefined();
-    expect(cueAt(r.log, 'bar_talk_4', 'skip')).toBeCloseTo(288, 6);
+    expect(cueAt(r.log, 'bar_talk_4', 'skip')).toBeCloseTo(296, 6);
   });
 
   it('a line with no better moment starts at its window\'s end, and one whose speaker is unserved is skipped there', () => {
@@ -439,10 +460,13 @@ describe('bar talk in the back half', () => {
       expect(left.map((e) => e.reason)).toEqual(['close']);
       expect(left[0]?.t).toBeCloseTo(ref.sim.endAt, 6);
     }
-    // Without the stay they are gone 20 s after their drinks, and the bar is empty from about 4:37.
+    // Without the stay they are gone 20 s after their drinks, before the close.
     const base = run(rowless());
-    for (const cid of STAYS) expect(of(base.log, 'leave').find((e) => e.cid === cid)?.reason).toBe('dwell');
-    expect(Math.max(...of(base.log, 'leave').filter((e) => e.reason === 'dwell').map((e) => e.t))).toBeLessThan(280);
+    for (const cid of STAYS) {
+      const left = of(base.log, 'leave').find((e) => e.cid === cid);
+      expect(left?.reason).toBe('dwell');
+      expect(left?.t).toBeLessThan(base.sim.endAt);
+    }
   });
 
   it('does not depend on the step size', () => {
@@ -454,8 +478,8 @@ describe('bar talk in the back half', () => {
     expect(b).toEqual(a);
   });
 
-  it('the night without the rows is the night as it was', () => {
-    const base = run(rowless());
+  it('bar talk changes nothing a player pours', () => {
+    const base = run(withoutTalk());
     expect(base.sim.utterances.filter((u) => u.talk)).toHaveLength(0);
     expect(of(base.log, 'serve').length).toBe(of(ref.log, 'serve').length);
     expect(base.sim.score).toBe(ref.sim.score);

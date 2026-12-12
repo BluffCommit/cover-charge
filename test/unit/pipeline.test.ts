@@ -199,6 +199,30 @@ describe('content build: planted errors report source, file, line and code', () 
     expectError(open, 'night:nights/n1.yaml', at.cue, 'E-N1-RULE');
   });
 
+  // One more: a served customer orders again at a set time, with a free bark.
+  const A1 = 'dwell: 5, bark: "[order one]" }';
+  const more = (rest: string) => `dwell: 5, bark: "[order one]", oneMore: { ${rest} } }`;
+
+  it('a "one more" written to the rules builds, and adds nothing to the word count', () => {
+    const plain = build();
+    const out = build((s) => swap(s.night, NIGHT, A1, more('at: 30, bark: "[more]"')));
+    expect(errorsOf(out)).toEqual([]);
+    expect((out.bundle as Bundle).nights['n1']?.arrivals.find((a) => a.id === 'a1')?.oneMore).toEqual({ at: 30, bark: '[more]' });
+    expect((out.bundle as Bundle).words['n1']).toBe((plain.bundle as Bundle).words['n1']);
+  });
+
+  it('a "one more" that names an unknown recipe', () => {
+    let line = 0;
+    const out = build((s) => (line = swap(s.night, NIGHT, A1, more('at: 30, bark: "[more]", order: r_none'))));
+    expectError(out, 'night:nights/n1.yaml', line, 'E-N1-REF');
+  });
+
+  it('a "one more" after the close', () => {
+    let line = 0;
+    const out = build((s) => (line = swap(s.night, NIGHT, A1, more('at: 45, bark: "[more]"'))));
+    expectError(out, 'night:nights/n1.yaml', line, 'E-N1-RULE');
+  });
+
   it('a cue\'s prefer that does not parse', () => {
     let at = { knot: 0, cue: 0 };
     const out = build((s) => (at = barTalk(s, GOOD_KNOT, GOOD_CUE.replace('"shift.busy"', '"shift.busy and"'))));

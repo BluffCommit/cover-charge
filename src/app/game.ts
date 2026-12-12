@@ -535,6 +535,7 @@ export async function boot(): Promise<void> {
             echo: sim.echoState?.id ?? null,
             rag: !!ragPose(sim.rag, sim.now, sim.ragParams),
             settled: (['s1', 's2', 's3'] as const).filter((s) => sim?.settled[s]),
+            talking: (['s1', 's2', 's3'] as const).filter((s) => sim?.talkingAt(s)),
             quiet: sim.quiet?.channel ?? null,
             chalk: (Object.keys(sim.chalk) as Array<keyof typeof sim.chalk>).filter((k) => sim?.chalk[k].on),
             neighbourAt: sim.neighbourAt,

@@ -362,8 +362,12 @@ export class NightRenderer {
         const talking = sim.playing(c.seat).some((u) => u.cid === c.id || (u.channel === c.seat && !u.bark && c.arrival.npc === 'valet_pair'));
         const bob = talking ? Math.round(Math.sin(v.time * 18) * 0.8) : Math.round(Math.sin(v.time * 1.3 + c.look) * 0.6);
         const quietPose = this.settlePose(sim, c);
+        // The talk indicator: the same squiggles the bands show, over whoever is talking where the
+        // player can overhear (the valets and bar talk alike), out when the last word ends.
+        const mark = sim.talkingAt(c.seat) ? alpha : 0;
         if (c.arrival.npc === 'valet_pair') {
           this.drawValets(sh, cx + slide, baseY + bob, alpha, talking, v.time, quietPose);
+          if (mark > 0) this.drawTalkMark(sh, cx + slide, baseY - 150, mark, v);
           continue;
         }
         // Greybox: generic customers are flat figures until their busts are generated
@@ -374,6 +378,7 @@ export class NightRenderer {
           const shirt = older ? 0x6a7a8a : (GENERIC_SHIRTS[c.look % GENERIC_SHIRTS.length] as number);
           const rock = c.walkedOut && tOut > 0 ? Math.round(Math.sin(tOut * 20) * 3 * (1 - tOut)) : 0;
           this.drawStaff(sh, Math.round(cx + slide + ((c.look % 7) - 3)) + rock, baseY + bob + (c.look % 3), coat, shirt, talking, v.time, alpha, quietPose);
+          if (mark > 0) this.drawTalkMark(sh, Math.round(cx + slide + ((c.look % 7) - 3)), baseY - 158, mark, v);
           continue;
         }
         used.add(c.id);
@@ -388,6 +393,7 @@ export class NightRenderer {
         }
         sp.visible = true;
         sp.alpha = alpha;
+        if (mark > 0) this.drawTalkMark(sh, Math.round(cx + slide + ((c.look % 7) - 3)), baseY - 158, mark, v);
         sp.position.set(Math.round(cx + slide + ((c.look % 7) - 3)), baseY + bob + (c.look % 3));
         // The walkout's stool rocks.
         if (c.walkedOut && tOut > 0) sp.rotation = Math.sin(tOut * 20) * 0.05 * (1 - tOut);
@@ -414,6 +420,22 @@ export class NightRenderer {
           this.busts.delete(id);
         }
       }
+    }
+  }
+
+  /** A dark tab with three squiggles, pointing down at the talker. Reduced motion holds it still. */
+  private drawTalkMark(g: Graphics, cx: number, y: number, alpha: number, v: ViewState): void {
+    const w = 40;
+    const h = 15;
+    g.roundRect(cx - w / 2, y, w, h, 4).fill({ color: BAR_COLOR, alpha: 0.78 * alpha });
+    g.moveTo(cx - 4, y + h).lineTo(cx, y + h + 5).lineTo(cx + 4, y + h).fill({ color: BAR_COLOR, alpha: 0.78 * alpha });
+    for (let i = 0; i < 3; i++) {
+      const lit = v.reducedMotion ? 1 : Math.sin(v.time * 9 - i * 1.4) > 0 ? 1 : 0.45;
+      const gx = cx - 15 + i * 11;
+      const gy = y + h / 2;
+      const a = 2.2;
+      g.moveTo(gx, gy).lineTo(gx + a, gy - a).lineTo(gx + 2 * a, gy + a).lineTo(gx + 3 * a, gy - a).lineTo(gx + 4 * a, gy)
+        .stroke({ color: 0xc8a8d8, width: 1.4, alpha: 0.9 * lit * alpha });
     }
   }
 

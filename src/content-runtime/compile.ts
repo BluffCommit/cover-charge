@@ -125,6 +125,11 @@ export function checkNight(n: Night, rail: Rail, tiers: string[], methods: strin
     });
     if (a.barkBy && !speakers.has(a.barkBy)) ref(`arrival ${a.id}: unknown speaker ${a.barkBy}`, ['arrivals', i, 'barkBy']);
     for (const k of ['ordered', 'served', 'quality'] as const) flag(a.flags?.[k], `arrival ${a.id}`, ['arrivals', i, 'flags', k]);
+    if (a.oneMore) {
+      const length = Object.values(n.phases).reduce((s, d) => s + d, 0);
+      if (a.oneMore.order && !rail.recipes[a.oneMore.order]) ref(`arrival ${a.id}: unknown recipe ${a.oneMore.order}`, ['arrivals', i, 'oneMore', 'order']);
+      if (a.oneMore.at <= a.at || a.oneMore.at >= length) add('E-N1-RULE', `arrival ${a.id}: oneMore must fall after the arrival and before the close (${length} s)`, ['arrivals', i, 'oneMore', 'at']);
+    }
   });
   if (arrivalIds.size !== n.arrivals.length) add('E-N1-RULE', 'duplicate arrival ids', ['arrivals']);
   const knotLines = new Map<string, Set<string>>();

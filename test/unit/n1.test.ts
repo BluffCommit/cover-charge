@@ -82,8 +82,9 @@ describe('N1 reference run (check 1)', () => {
 
   it('every customer is served, nobody walks out, the slip says Good.', () => {
     expect(log.filter(is('walkout'))).toHaveLength(0);
-    expect(sim.drinksOrdered).toBe(15);
-    expect(log.filter((e) => e.type === 'serve' && !e.byLalo)).toHaveLength(15);
+    // 15 drinks on arrival, and three "One more." orders (c8, c10, c12).
+    expect(sim.drinksOrdered).toBe(19);
+    expect(log.filter((e) => e.type === 'serve' && !e.byLalo)).toHaveLength(19);
     expect(sim.close?.slipText).toBe('Good.');
     expect(sim.close?.done).toBe(true);
   });
@@ -353,7 +354,7 @@ describe('close (check 7)', () => {
 
   it('the notepad line', () => {
     const { sim } = run();
-    expect(sim.notepad()).toBe('Tue 4 Sep. Poured for 14. Door sheet 212. Register 6,200.');
+    expect(sim.notepad()).toBe('Tue 4 Sep. Poured for 15. Door sheet 212. Register 6,200.');
   });
 });
 

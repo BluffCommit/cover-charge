@@ -1,10 +1,10 @@
 {
  "version": 1,
- "validator": "m1.2",
+ "validator": "m1.3",
  "files": {
   "bundle.json": {
-   "sha256": "fde3c88863b9aac1183e58ead2331ec7b1334312d206342b7057000970dc46d6",
-   "bytes": 20751
+   "sha256": "e4a065d104ee236dd12dfbc3fa8c61ee951719d871c89a95876ac39a51905b33",
+   "bytes": 21181
   },
   "ink/prologue.json": {
    "sha256": "e7e9de0964e412c6eaecfce56e9e750e956f6648cf6f44b09495472f4f79ac1a",

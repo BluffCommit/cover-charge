@@ -110,6 +110,7 @@ describe('the committed bundle (content-dist/)', () => {
       ['c10', 225, 's3', 'regular', 'cuba_libre'],
       ['c11', 238, 's2', 'tourist', 'vodka_soda'],
       ['c12', 250, 's1', 'tourist', 'coke'],
+      ['c13', 258, 's2', 'tourist', 'daiquiri'],
     ];
     expect(n1.arrivals.map((a) => [a.id, a.at, a.station, a.type, a.order.join(',')])).toEqual(table);
     expect(n1.arrivals.find((a) => a.id === 'c4')?.reorder).toBe('stake');
@@ -121,7 +122,7 @@ describe('the committed bundle (content-dist/)', () => {
     expect(n1.cues.map((c) => [c.id, c.at])).toEqual([
       ['lalo_setup', 1], ['lalo_knife', 7], ['valet_hook', 55], ['valet_exchange', 70], ['lalo_daiquiri', 138],
       ['lalo_verdict', 138], ['c6_question', 138], ['valet_repeat', 192], ['valets_leave', 220], ['lalo_last_call', 270],
-      ['bar_talk_1', 224], ['bar_talk_2', 238], ['bar_talk_3', 250], ['bar_talk_4', 278],
+      ['bar_talk_1', 224], ['bar_talk_2', 238], ['bar_talk_3', 250], ['bar_talk_4', 260],
     ]);
   });
 

@@ -1,6 +1,6 @@
 {
  "version": 2,
- "hash": "e52cb916",
+ "hash": "14303b17",
  "tuning": {
   "speech": {
    "wordSec": 0.38,
@@ -619,7 +619,11 @@
       "vodka_soda"
      ],
      "dwell": 20,
-     "bark": "Vodka soda."
+     "bark": "Vodka soda.",
+     "oneMore": {
+      "at": 205,
+      "bark": "One more."
+     }
     },
     {
      "id": "c9",
@@ -644,7 +648,11 @@
      ],
      "dwell": 20,
      "bark": "Cuba Libre.",
-     "stayToClose": true
+     "stayToClose": true,
+     "oneMore": {
+      "at": 270,
+      "bark": "One more."
+     }
     },
     {
      "id": "c11",
@@ -669,7 +677,23 @@
      ],
      "dwell": 20,
      "bark": "A Coke.",
-     "stayToClose": true
+     "stayToClose": true,
+     "oneMore": {
+      "at": 286,
+      "bark": "One more."
+     }
+    },
+    {
+     "id": "c13",
+     "at": 258,
+     "station": "s2",
+     "npc": "generic",
+     "type": "tourist",
+     "order": [
+      "daiquiri"
+     ],
+     "dwell": 20,
+     "bark": "A daiquiri, please."
     }
    ],
    "knots": {
@@ -1072,8 +1096,8 @@
     },
     {
      "id": "bar_talk_4",
-     "at": 278,
-     "until": 288,
+     "at": 260,
+     "until": 270,
      "channel": "c10",
      "knot": "ambience_regular_building_north"
     }
@@ -1121,7 +1145,7 @@
       "name": "Correa"
      }
     ],
-    "blank": "—",
+    "blank": "Didn't catch it.",
     "thread": "money_car",
     "sets": {
      "wilmer": "n1_napkin_wilmer",

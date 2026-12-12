@@ -35,7 +35,7 @@ interface Shot {
   /** The scripted run must have finished the night as this bartender. */
   expectRun?: { background: string };
   /** What the frozen frame must show of the listening rules. */
-  expectListen?: { rag?: boolean; settled?: string[]; quiet?: string | null; chalk?: string[]; noChalk?: string[] };
+  expectListen?: { rag?: boolean; settled?: string[]; quiet?: string | null; chalk?: string[]; noChalk?: string[]; talking?: string[] };
   /** Click to pass the start gate and wait this long (ms). */
   play?: number;
 }
@@ -43,19 +43,21 @@ interface Shot {
 /** The listening rules each frozen frame must show. */
 const LISTEN: Record<string, NonNullable<Shot['expectListen']>> = {
   // The hook is going by unheard: the mark is under the valets, nobody has settled, the hands are free.
-  'hook-garble': { rag: false, settled: [], chalk: ['neighbour'] },
+  'hook-garble': { rag: false, settled: [], chalk: ['neighbour'], talking: ['s3'] },
   // Listen held on the exchange: the rag is out.
   'exchange-listen': { rag: true, settled: [], quiet: null },
   // The valets have settled: faces to their glasses, and no mark invites a hold.
-  'valets-settled': { rag: false, settled: ['s3'], noChalk: ['neighbour'] },
+  'valets-settled': { rag: false, settled: ['s3'], noChalk: ['neighbour'], talking: [] },
   // A hold on the settled valets: the rag is out and the nearer face answers.
   'quiet-hold': { rag: true, settled: ['s3'], quiet: 's3', noChalk: ['neighbour'] },
   // Bar talk going by unheard at S1: the mark has moved under the speaker.
-  'talk-garble': { rag: false, settled: [], chalk: ['neighbour'] },
+  'talk-garble': { rag: false, settled: [], chalk: ['neighbour'], talking: ['s1'] },
   // The same line held: the rag is out, and the mark was learned on the valets.
-  'talk-listen': { rag: true, settled: [], noChalk: ['neighbour'] },
+  'talk-listen': { rag: true, settled: [], noChalk: ['neighbour'], talking: ['s1'] },
   // The speaker has gone back to his glass: S1 settled, the mark hidden.
-  'talk-settled': { rag: false, settled: ['s1'], noChalk: ['neighbour'] },
+  'talk-settled': { rag: false, settled: ['s1'], noChalk: ['neighbour'], talking: [] },
+  // Bar talk late in the night, at S3 (C10), with the learned player: the indicator alone shows it.
+  'talk-late': { settled: ['s2'], noChalk: ['neighbour'], talking: ['s3'] },
 };
 
 const states: Array<[string, string]> = [
@@ -77,6 +79,7 @@ const states: Array<[string, string]> = [
   ['talk-garble', '?debug=228.8'],
   ['talk-listen', '?debug=229.2&bot=ears'],
   ['talk-settled', '?debug=233'],
+  ['talk-late', '?debug=261.2&bot=listen'],
   ['daiquiri-shake', '?debug=146.4'],
   ['options', '?debug=154.0'],
   ['close-register', '?debug=309.5'],
@@ -133,7 +136,7 @@ for (const s of shots) {
           fit: () => { mode: string; W: number; H: number };
           stage: () => string;
           scene: () => { t: number; state: string; wait: string | null; background: string | null } | null;
-          state: () => { t: number; phase: string; close: string | null; done: boolean; served: number; background: string | null; crumbs: string[]; report: Record<string, { who: string }>; rag: boolean; settled: string[]; quiet: string | null; chalk: string[] } | null;
+          state: () => { t: number; phase: string; close: string | null; done: boolean; served: number; background: string | null; crumbs: string[]; report: Record<string, { who: string }>; rag: boolean; settled: string[]; quiet: string | null; chalk: string[]; talking: string[] } | null;
         };
       }
     ).__cc;
@@ -145,7 +148,7 @@ for (const s of shots) {
       stage: cc.stage(),
       scene: sc ? { t: Number(sc.t.toFixed(2)), state: sc.state, wait: sc.wait, background: sc.background } : null,
       state: st ? { t: Number(st.t.toFixed(2)), phase: st.phase, close: st.close, done: st.done, served: st.served, background: st.background, crumbs: st.crumbs, report: st.report } : null,
-      listen: st ? { rag: st.rag, settled: st.settled, quiet: st.quiet, chalk: st.chalk } : null,
+      listen: st ? { rag: st.rag, settled: st.settled, quiet: st.quiet, chalk: st.chalk, talking: st.talking } : null,
     };
   });
   const want = s.expectListen ?? LISTEN[s.state];
@@ -158,6 +161,7 @@ for (const s of shots) {
       if (want.quiet !== undefined && l.quiet !== want.quiet) errors.push(`the quiet answer is on ${String(l.quiet)}`);
       for (const id of want.chalk ?? []) if (!l.chalk.includes(id)) errors.push(`the ${id} mark is missing`);
       for (const id of want.noChalk ?? []) if (l.chalk.includes(id)) errors.push(`the ${id} mark is showing`);
+      if (want.talking && want.talking.join() !== l.talking.join()) errors.push(`talking stations: ${l.talking.join() || 'none'}`);
     }
   }
   if (s.expectRun) {
